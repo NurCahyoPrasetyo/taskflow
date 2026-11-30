@@ -55,7 +55,7 @@ export const user = pgTable("user", {
   image: text("image"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-});
+}).enableRLS();
 
 export const session = pgTable(
   "session",
@@ -72,7 +72,7 @@ export const session = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
   },
   (t) => [index("session_user_idx").on(t.userId)],
-);
+).enableRLS();
 
 export const account = pgTable(
   "account",
@@ -95,7 +95,7 @@ export const account = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("account_user_idx").on(t.userId)],
-);
+).enableRLS();
 
 export const verification = pgTable(
   "verification",
@@ -108,7 +108,7 @@ export const verification = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
-);
+).enableRLS();
 
 export const workspace = pgTable("workspace", {
   id: id(),
@@ -119,7 +119,7 @@ export const workspace = pgTable("workspace", {
     .references(() => user.id),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-});
+}).enableRLS();
 
 export const userPreference = pgTable(
   "user_preference",
@@ -136,7 +136,7 @@ export const userPreference = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [check("user_preference_theme_check", oneOf(t.theme, THEMES))],
-);
+).enableRLS();
 
 export const role = pgTable(
   "role",
@@ -155,7 +155,7 @@ export const role = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex("role_workspace_name_idx").on(t.workspaceId, t.name)],
-);
+).enableRLS();
 
 export const member = pgTable(
   "member",
@@ -178,7 +178,7 @@ export const member = pgTable(
     index("member_role_idx").on(t.roleId),
     check("member_status_check", oneOf(t.status, MEMBER_STATUSES)),
   ],
-);
+).enableRLS();
 
 export const invitation = pgTable(
   "invitation",
@@ -203,7 +203,7 @@ export const invitation = pgTable(
     index("invitation_workspace_email_idx").on(t.workspaceId, t.email),
     check("invitation_status_check", oneOf(t.status, INVITATION_STATUSES)),
   ],
-);
+).enableRLS();
 
 export const client = pgTable(
   "client",
@@ -228,7 +228,7 @@ export const client = pgTable(
     deletedAt: timestamptz("deleted_at"),
   },
   (t) => [uniqueIndex("client_workspace_code_idx").on(t.workspaceId, t.code)],
-);
+).enableRLS();
 
 export const project = pgTable(
   "project",
@@ -261,7 +261,7 @@ export const project = pgTable(
     index("project_workspace_client_idx").on(t.workspaceId, t.clientId),
     check("project_status_check", oneOf(t.status, PROJECT_STATUSES)),
   ],
-);
+).enableRLS();
 
 export const projectAlias = pgTable(
   "project_alias",
@@ -280,7 +280,7 @@ export const projectAlias = pgTable(
     index("project_alias_project_idx").on(t.projectId),
     check("project_alias_lowercase_check", sql`${t.alias} = lower(${t.alias})`),
   ],
-);
+).enableRLS();
 
 export const projectMember = pgTable(
   "project_member",
@@ -297,7 +297,7 @@ export const projectMember = pgTable(
     primaryKey({ columns: [t.projectId, t.userId] }),
     index("project_member_user_idx").on(t.userId),
   ],
-);
+).enableRLS();
 
 export const task = pgTable(
   "task",
@@ -339,7 +339,7 @@ export const task = pgTable(
       sql`${t.priority} between ${sql.raw(String(MIN_PRIORITY))} and ${sql.raw(String(MAX_PRIORITY))}`,
     ),
   ],
-);
+).enableRLS();
 
 export const taskChecklistItem = pgTable(
   "task_checklist_item",
@@ -355,7 +355,7 @@ export const taskChecklistItem = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [index("task_checklist_item_task_idx").on(t.taskId, t.position)],
-);
+).enableRLS();
 
 export const label = pgTable(
   "label",
@@ -368,7 +368,7 @@ export const label = pgTable(
     color: text("color"),
   },
   (t) => [uniqueIndex("label_workspace_name_idx").on(t.workspaceId, t.name)],
-);
+).enableRLS();
 
 export const taskLabel = pgTable(
   "task_label",
@@ -384,7 +384,7 @@ export const taskLabel = pgTable(
     primaryKey({ columns: [t.taskId, t.labelId] }),
     index("task_label_label_idx").on(t.labelId),
   ],
-);
+).enableRLS();
 
 // Hanya insert; aplikasi tidak pernah meng-update atau menghapus baris log.
 export const activityLog = pgTable(
@@ -421,7 +421,7 @@ export const activityLog = pgTable(
     ),
     index("activity_log_actor_created_idx").on(t.actorId, t.createdAt.desc()),
   ],
-);
+).enableRLS();
 
 export const dataTransfer = pgTable(
   "data_transfer",
@@ -454,4 +454,4 @@ export const dataTransfer = pgTable(
       oneOf(t.status, DATA_TRANSFER_STATUSES),
     ),
   ],
-);
+).enableRLS();

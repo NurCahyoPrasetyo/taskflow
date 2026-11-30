@@ -217,6 +217,7 @@ Skema di kode: `src/infrastructure/db/schema.ts`; migrasi: `src/infrastructure/d
 | Topik | Keputusan |
 | --- | --- |
 | Primary key | `uuid` (`gen_random_uuid()`); tabel Better Auth memakai `text` sesuai bawaannya |
+| Row Level Security | Aktif di semua tabel tanpa policy, dan hak `anon`/`authenticated` dicabut: database hanya diakses aplikasi lewat role `postgres`, tidak lewat Supabase Data API. Tabel baru wajib `.enableRLS()` |
 | Waktu | Selalu `timestamptz` (UTC); tampilan dikonversi ke Asia/Jakarta |
 | Soft delete | `deleted_at` di client, project, task. Query default menyaring `deleted_at IS NULL` |
 | Status & prioritas | Disimpan sebagai `text` / `smallint` dengan `CHECK` constraint; nilai valid didefinisikan di domain |

@@ -39,6 +39,17 @@ Salin connection string persis dari dialog **Connect** (host pooler bisa `aws-0-
 
 Project URL dan publishable/secret key Supabase **tidak dipakai**: TaskFlow memakai Supabase hanya sebagai PostgreSQL, bukan lewat Supabase API.
 
+## Keamanan Data API Supabase
+
+Supabase otomatis membuka tabel di schema `public` lewat Data API (REST/GraphQL). Publishable key bersifat publik, jadi tanpa pengaman siapa pun bisa membaca dan mengubah tabel, termasuk `session` dan `account`. TaskFlow menutupnya dengan dua lapis:
+
+1. **RLS di setiap tabel** (`.enableRLS()` di `schema.ts`) tanpa policy, sehingga role `anon` dan `authenticated` tidak mendapat baris apa pun. Aplikasi terhubung sebagai role `postgres` yang melewati RLS, jadi tidak terpengaruh. `schema.test.ts` gagal bila ada tabel tanpa RLS.
+2. **Hak akses dicabut** untuk `anon` dan `authenticated` di schema `public` (migrasi `0003_revoke_data_api`), termasuk default privileges untuk tabel baru.
+
+Cek setelah migrasi: label merah **UNRESTRICTED** di Table Editor hilang dan Advisor tidak lagi melaporkan "RLS Disabled in Public". Peringatan "Sensitive Columns Exposed" ikut hilang karena tabel tidak lagi bisa diakses lewat API.
+
+Jangan menambah policy RLS atau `GRANT` ke `anon`/`authenticated` kecuali memang ingin memakai Data API.
+
 ## Environment variables
 
 `.env.local` (jangan di-commit):

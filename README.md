@@ -2,7 +2,7 @@
 
 Web app manajemen task untuk developer dan tim kecil yang memegang banyak klien sekaligus. Terinspirasi Trello dan Asana, dengan tampilan sederhana yang mudah dipakai orang awam.
 
-> **Status:** tahap pengembangan (v0.2.0). Kerangka project dan skema database sudah siap; fitur dibangun bertahap sesuai [daftar task](docs/04-tasks/README.md) menuju rilis v1.0.0.
+> **Status:** tahap pengembangan (v0.3.1). Kerangka project, skema database, dan login sudah siap; fitur dibangun bertahap sesuai [daftar task](docs/04-tasks/README.md) menuju rilis v1.0.0.
 
 ## Kenapa TaskFlow
 

@@ -1,0 +1,19 @@
+ALTER TABLE "account" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "activity_log" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "client" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "data_transfer" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "invitation" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "label" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "member" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "project" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "project_alias" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "project_member" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "role" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "session" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "task" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "task_checklist_item" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "task_label" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "user" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "user_preference" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "verification" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "workspace" ENABLE ROW LEVEL SECURITY;

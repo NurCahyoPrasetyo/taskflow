@@ -4,6 +4,14 @@ Semua perubahan penting dicatat di file ini. Format mengikuti [Keep a Changelog]
 
 ## [Belum dirilis]
 
+## [0.3.1] - 2026-11-30
+
+### Keamanan
+
+- Semua tabel di schema `public` kini memakai Row Level Security (`.enableRLS()`, migrasi `0002_enable_rls`). Sebelumnya tabel bisa dibaca dan diubah lewat Supabase Data API hanya dengan publishable key, termasuk `session` dan `account` (T-02).
+- Migrasi `0003_revoke_data_api` mencabut semua hak role `anon` dan `authenticated` di schema `public`, termasuk untuk tabel yang dibuat nanti (T-02).
+- Test `schema.test.ts` gagal bila ada tabel baru tanpa `.enableRLS()` (T-02).
+
 ## [0.3.0] - 2026-11-30
 
 ### Ditambahkan
