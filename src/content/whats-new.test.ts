@@ -1,16 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { compareVersions } from "@/domain/value-objects/app-version";
 import packageJson from "../../package.json";
-import { whatsNew } from "./whats-new";
-
-const toNumbers = (version: string) => version.split(".").map(Number);
-
-const compareVersions = (a: string, b: string) => {
-  const [x, y] = [toNumbers(a), toNumbers(b)];
-  for (let i = 0; i < 3; i++) {
-    if (x[i] !== y[i]) return (x[i] ?? 0) - (y[i] ?? 0);
-  }
-  return 0;
-};
+import { latestWhatsNewVersion, whatsNew } from "./whats-new";
 
 describe("whatsNew", () => {
   it("entri terbaru di atas dan tidak melebihi versi aplikasi", () => {
@@ -24,6 +15,7 @@ describe("whatsNew", () => {
     expect(
       compareVersions(versions[0]!, packageJson.version),
     ).toBeLessThanOrEqual(0);
+    expect(latestWhatsNewVersion).toBe(versions[0]);
   });
 
   it("setiap entri punya 1-5 poin dan tanggal YYYY-MM-DD", () => {

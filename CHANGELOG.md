@@ -4,6 +4,22 @@ Semua perubahan penting dicatat di file ini. Format mengikuti [Keep a Changelog]
 
 ## [Belum dirilis]
 
+## [0.5.0] - 2026-11-30
+
+### Ditambahkan
+
+- Halaman What's New (`/whats-new`) dari `src/content/whats-new.ts`, dikelompokkan per versi dengan label Baru/Peningkatan/Perbaikan dan tanggal format Indonesia; molecule `WhatsNewEntryCard` (T-05).
+- Titik merah di menu What's New bila versi terbaru lebih baru dari `user_preference.last_seen_version`; membuka halaman menandai sudah dibaca lewat server action + `refresh()` (T-05).
+- `compareVersions`, `isAppVersion`, `hasUnseenVersion` di `domain/value-objects/app-version.ts` (T-05).
+- Interface `UserPreferenceRepository`, implementasi `DrizzleUserPreferenceRepository` (upsert), use case `GetWhatsNewStatus` dan `MarkWhatsNewSeen` (tidak pernah menurunkan versi) (T-05).
+- Entri What's New versi 0.2.0, 0.3.1, dan 0.5.0 sehingga isi lengkap 0.1.0–0.5.0 (T-05).
+- Test unit perbandingan versi dan use case, test komponen, test integrasi repository, dan e2e badge muncul → hilang setelah dibuka (T-05).
+
+### Diubah
+
+- ESLint: `content` boleh import `domain` (test What's New memakai `compareVersions` dari domain) (T-05).
+- architecture.md: pengecualian log aktivitas untuk penanda baca What's New dan bagian What's New (T-05).
+
 ## [0.4.0] - 2026-11-30
 
 ### Ditambahkan

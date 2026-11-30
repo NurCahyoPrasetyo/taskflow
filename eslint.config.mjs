@@ -117,7 +117,7 @@ export default defineConfig([
             },
             {
               from: { element: { type: "content" } },
-              allow: { to: { element: { type: "content" } } },
+              allow: { to: { element: { types: ["domain", "content"] } } },
             },
             {
               from: { element: { type: "lib" } },

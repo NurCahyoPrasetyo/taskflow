@@ -25,7 +25,7 @@ Aturan ini dicek oleh `npm run lint` (konfigurasi di `eslint.config.mjs`):
 - `no-restricted-imports` per lapisan menolak library luar (Next.js, React, Drizzle, Better Auth, Zod di domain) dan alias `@/<lapisan>` yang terlarang, termasuk yang filenya belum ada.
 - `tests/architecture/layer-boundaries.test.ts` memastikan kedua aturan tetap aktif.
 
-`app/` diperlakukan sama dengan `presentation`; `lib/` (container) satu-satunya tempat di luar infrastructure yang boleh import infrastructure.
+`app/` diperlakukan sama dengan `presentation`; `lib/` (container) satu-satunya tempat di luar infrastructure yang boleh import infrastructure. `content/` (isi What's New) hanya boleh import `domain` dan sesamanya.
 
 ## Struktur folder
 
@@ -41,15 +41,15 @@ src/
 │  ├─ entities/                  # task.ts, project.ts, client.ts, member.ts, role.ts
 │  ├─ value-objects/             # task-status.ts, priority.ts, permission.ts
 │  ├─ errors/                    # DomainError, NotFoundError, ForbiddenError
-│  └─ repositories/              # interface: TaskRepository, ...
+│  └─ repositories/              # interface: TaskRepository, UserPreferenceRepository, ...
 ├─ application/
 │  ├─ context/                   # RequestContext (user + sesi; workspace & permission menyusul)
 │  ├─ ports/                     # AuthService, ActivityLogger, Clock, IdGenerator, TransactionRunner
-│  ├─ use-cases/<modul>/         # create-task.ts, change-task-status.ts, ...
+│  ├─ use-cases/<modul>/         # create-task.ts, whats-new/mark-whats-new-seen.ts, ...
 │  └─ dto/                       # skema Zod input/output
 ├─ infrastructure/
 │  ├─ db/                        # schema.ts, client.ts, drizzle-transaction-runner.ts, seed.ts, migrations/
-│  ├─ repositories/              # drizzle-*.ts
+│  ├─ repositories/              # drizzle-*.ts (drizzle-user-preference-repository.ts, ...)
 │  ├─ activity/                  # drizzle-activity-logger.ts
 │  ├─ auth/                      # better-auth.ts, better-auth-service.ts, auth-error.ts, session-cookie.ts
 │  └─ transfer/                  # exporter.ts, importer.ts, list-txt-parser.ts
@@ -145,6 +145,7 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 - `changes` hanya berisi field yang berubah. Field sensitif (password, token, `token_hash`) tidak pernah dimasukkan.
 - `summary` dibuat dari template per aksi agar halaman Aktivitas tidak perlu merakit kalimat.
 - Login/logout dicatat lewat hook Better Auth.
+- Pengecualian: penanda pribadi milik user sendiri yang bukan data kerja, yaitu status baca What's New (`user_preference.last_seen_version`), tidak dicatat dan tidak butuh permission. Use case-nya tetap lewat `TransactionRunner`.
 
 ## Permission
 
@@ -164,8 +165,8 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 | Tingkat | Isi saat ini | Aturan |
 | --- | --- | --- |
 | Atoms | shadcn/ui (`Button`, `Input`, `Textarea`, `Checkbox`, `Badge`, `Avatar`, `Kbd`, `Spinner`, `DropdownMenu`, `AlertDialog`, `Sheet`, `Toaster`, ...) + `Icon` | Tanpa logika bisnis |
-| Molecules | `FormField`, `StatusPill`, `PriorityBadge`, `SearchBox`, `EmptyState`, `ConfirmDialog` | Data lewat props, tidak memanggil server action |
-| Organisms | `Sidebar`, `Header`, `UserMenu`, form auth | Boleh memanggil server action |
+| Molecules | `FormField`, `StatusPill`, `PriorityBadge`, `SearchBox`, `EmptyState`, `ConfirmDialog`, `WhatsNewEntryCard` | Data lewat props, tidak memanggil server action |
+| Organisms | `Sidebar`, `Header`, `UserMenu`, `MarkWhatsNewSeen`, form auth | Boleh memanggil server action |
 | Templates | `AppShell`, `PageLayout`, `ComingSoonPage` | Kerangka tanpa data; isi lewat props/slot |
 
 - Layout `(app)` membungkus semua halaman dengan `AppShell`: sidebar (desktop) atau laci `Sheet` (HP, < 768 px), bar atas berisi `UserMenu`, dan footer versi dari `package.json`. Data user untuk header diambil di layout dalam `<Suspense>` sendiri.
@@ -173,6 +174,13 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 - Label status dan prioritas untuk UI ada di `STATUS_STYLES` (`status-pill.tsx`) dan `PRIORITY_STYLES` (`priority-badge.tsx`); nilai validnya tetap dari domain.
 - Tema: `next-themes` menaruh kelas `dark` di `<html>` (`suppressHydrationWarning` di root layout). Pilihan saat ini disimpan di browser (localStorage); sinkron ke `user_preference.theme` belum dibuat karena butuh use case + log aktivitas (T-07).
 - Warna: token di `src/app/globals.css` (`:root` dan `.dark`), termasuk `success`/`warning`/`danger` untuk status (hijau = selesai, kuning = tertahan, merah = mendesak; selalu disertai teks/ikon). `tests/design/contrast.test.ts` memastikan pasangan teks/latar ≥ 4.5:1 dan cincin fokus ≥ 3:1 di kedua tema; token baru yang dipakai untuk teks wajib ditambahkan ke test itu.
+
+## What's New
+
+- Isi di `src/content/whats-new.ts` (entri terbaru di atas); `latestWhatsNewVersion` = versi entri teratas. Patch tanpa entri tidak memunculkan badge.
+- Perbandingan versi di `domain/value-objects/app-version.ts` (`compareVersions`, `hasUnseenVersion`; `last_seen_version` kosong atau rusak dianggap belum membaca).
+- Layout `(app)` membaca `GetWhatsNewStatus` di dalam `<Suspense>` sendiri (di-`cache` per request karena sidebar dirender dua kali) lalu mengirim `hasUnseenWhatsNew` ke `Sidebar`, yang menampilkan titik merah di menu What's New.
+- Halaman `/whats-new` memasang `MarkWhatsNewSeen` (client) yang memanggil server action `markWhatsNewSeenAction` di `useEffect`, bukan saat render server, agar prefetch tautan tidak ikut menandai. Action memanggil `refresh()` (`next/cache`) bila nilai berubah, karena layout tidak dirender ulang saat navigasi.
 
 ## Error & UX
 

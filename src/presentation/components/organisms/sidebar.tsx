@@ -20,6 +20,8 @@ import { Icon } from "../atoms/icon";
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
 
+export const WHATS_NEW_HREF = "/whats-new";
+
 export const NAV_ITEMS: NavItem[] = [
   { href: APP_HOME_PATH, label: "Hari Ini", icon: Sun },
   { href: "/board", label: "Board", icon: SquareKanban },
@@ -27,7 +29,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/reports", label: "Laporan", icon: ClipboardList },
   { href: "/clients", label: "Client", icon: Building2 },
   { href: "/activity", label: "Aktivitas", icon: History },
-  { href: "/whats-new", label: "What's New", icon: Sparkles },
+  { href: WHATS_NEW_HREF, label: "What's New", icon: Sparkles },
   { href: "/settings", label: "Pengaturan", icon: Settings },
 ];
 
@@ -39,7 +41,15 @@ export function activeNavHref(pathname: string): string | null {
   return item?.href ?? null;
 }
 
-export function SidebarNav({ activeHref }: { activeHref?: string | null }) {
+type SidebarProps = {
+  /** Ada pembaruan What's New yang belum dibuka: tampilkan titik di menunya. */
+  hasUnseenWhatsNew?: boolean;
+};
+
+export function SidebarNav({
+  activeHref,
+  hasUnseenWhatsNew = false,
+}: SidebarProps & { activeHref?: string | null }) {
   return (
     <div className="flex h-full flex-col gap-4 p-3">
       <Link
@@ -65,6 +75,14 @@ export function SidebarNav({ activeHref }: { activeHref?: string | null }) {
                 >
                   <Icon icon={icon} />
                   {label}
+                  {href === WHATS_NEW_HREF && hasUnseenWhatsNew ? (
+                    <span
+                      data-testid="whats-new-badge"
+                      className="ml-auto size-2 rounded-full bg-destructive"
+                    >
+                      <span className="sr-only">{" (ada yang baru)"}</span>
+                    </span>
+                  ) : null}
                 </Link>
               </li>
             );
@@ -75,18 +93,18 @@ export function SidebarNav({ activeHref }: { activeHref?: string | null }) {
   );
 }
 
-function ActiveSidebarNav() {
-  return <SidebarNav activeHref={activeNavHref(usePathname())} />;
+function ActiveSidebarNav(props: SidebarProps) {
+  return <SidebarNav {...props} activeHref={activeNavHref(usePathname())} />;
 }
 
 /**
  * Sidebar dengan menu aktif sesuai URL. `usePathname` bisa menunda render di route
  * dengan parameter dinamis (cacheComponents), jadi dibungkus Suspense sendiri.
  */
-export function Sidebar() {
+export function Sidebar(props: SidebarProps) {
   return (
-    <Suspense fallback={<SidebarNav />}>
-      <ActiveSidebarNav />
+    <Suspense fallback={<SidebarNav {...props} />}>
+      <ActiveSidebarNav {...props} />
     </Suspense>
   );
 }

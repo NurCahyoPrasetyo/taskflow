@@ -17,6 +17,21 @@ export type WhatsNewEntry = {
 // Entri terbaru di atas. Aturan isi: docs/03-guides/conventions.md#whats-new-untuk-pengguna
 export const whatsNew: WhatsNewEntry[] = [
   {
+    version: "0.5.0",
+    date: "2026-11-30",
+    title: "Kabar pembaruan",
+    items: [
+      {
+        type: "baru",
+        text: "Halaman What's New berisi daftar perubahan di setiap versi TaskFlow.",
+      },
+      {
+        type: "baru",
+        text: "Titik di menu What's New menandakan ada pembaruan yang belum kamu baca.",
+      },
+    ],
+  },
+  {
     version: "0.4.0",
     date: "2026-11-30",
     title: "Tampilan baru dan mode gelap",
@@ -40,6 +55,17 @@ export const whatsNew: WhatsNewEntry[] = [
     ],
   },
   {
+    version: "0.3.1",
+    date: "2026-11-30",
+    title: "Data lebih terlindungi",
+    items: [
+      {
+        type: "perbaikan",
+        text: "Data pekerjaanmu kini hanya bisa dibuka lewat TaskFlow.",
+      },
+    ],
+  },
+  {
     version: "0.3.0",
     date: "2026-11-30",
     title: "Daftar dan masuk",
@@ -53,9 +79,23 @@ export const whatsNew: WhatsNewEntry[] = [
     ],
   },
   {
+    version: "0.2.0",
+    date: "2026-11-30",
+    title: "Tempat menyimpan pekerjaan",
+    items: [
+      {
+        type: "baru",
+        text: "Tempat penyimpanan client, project, dan task sudah disiapkan.",
+      },
+    ],
+  },
+  {
     version: "0.1.0",
     date: "2026-11-30",
     title: "TaskFlow mulai dibangun",
     items: [{ type: "baru", text: "Halaman awal TaskFlow sudah bisa dibuka." }],
   },
 ];
+
+/** Versi What's New terbaru; badge di menu muncul bila user belum membukanya. */
+export const latestWhatsNewVersion = whatsNew[0]!.version;

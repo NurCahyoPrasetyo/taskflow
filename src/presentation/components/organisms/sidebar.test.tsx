@@ -47,3 +47,16 @@ describe("activeNavHref", () => {
     expect(NAV_ITEMS).toHaveLength(8);
   });
 });
+
+describe("badge What's New", () => {
+  it("tampil hanya bila ada pembaruan yang belum dibuka", () => {
+    pathname.current = "/today";
+    const { rerender } = render(<Sidebar />);
+    expect(screen.queryByTestId("whats-new-badge")).toBeNull();
+
+    rerender(<Sidebar hasUnseenWhatsNew />);
+    const link = screen.getByRole("link", { name: /What's New/ });
+    expect(within(link).getByTestId("whats-new-badge")).toBeInTheDocument();
+    expect(link).toHaveAccessibleName(/^What's New ?\(ada yang baru\)$/);
+  });
+});
