@@ -4,6 +4,26 @@ Semua perubahan penting dicatat di file ini. Format mengikuti [Keep a Changelog]
 
 ## [Belum dirilis]
 
+## [0.4.0] - 2026-11-30
+
+### Ditambahkan
+
+- Atoms shadcn/ui: `Textarea`, `Checkbox`, `Badge`, `Avatar`, `Kbd`, `Spinner`, `Separator`, `DropdownMenu`, `AlertDialog`, `Sheet`, `Toaster` (sonner), plus atom `Icon` (pembungkus lucide dengan `aria-hidden`/label) (T-04).
+- Molecules `StatusPill`, `PriorityBadge`, `SearchBox`, `EmptyState`, `ConfirmDialog` dengan label status/prioritas bahasa sehari-hari (T-04).
+- Organisms `Sidebar` (8 menu, menu aktif lewat `usePathname` di dalam `Suspense`), `Header`, dan `UserMenu` (pilihan tema + Keluar) (T-04).
+- Template `AppShell` (sidebar desktop, laci menu di HP, tautan "Langsung ke isi", footer versi dari `package.json`), `PageLayout`, dan `ComingSoonPage` (T-04).
+- Tema terang/gelap/ikuti perangkat dengan `next-themes` (kelas `dark` di `<html>`, disimpan di browser) dan `AppProviders` di `presentation/providers` (T-04).
+- Hook `useUndoToast` untuk toast 5 detik dengan tombol **Urungkan** (T-04).
+- Halaman sementara Board, Kalender, Laporan, Client, Aktivitas, What's New, dan Pengaturan agar semua menu bisa dibuka (T-04).
+- Token warna `success`, `warning`, `danger` (latar + teks) untuk status dan prioritas (T-04).
+- Test render komponen, test kontras WCAG AA kedua tema (`tests/design/contrast.test.ts`), dan e2e sidebar/tema/menu HP (T-04).
+
+### Diubah
+
+- Semua halaman `(app)` memakai `AppShell`; halaman Hari Ini memakai `PageLayout` (T-04).
+- Tombol Keluar pindah ke menu akun di kanan atas; organism `SignOutButton` dihapus (T-04).
+- Warna `muted-foreground`, `destructive`, `input`, dan `ring` dipertegas agar lolos WCAG AA; `sidebar-primary` tema gelap jadi netral (T-04).
+
 ## [0.3.1] - 2026-11-30
 
 ### Keamanan

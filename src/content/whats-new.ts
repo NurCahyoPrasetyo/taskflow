@@ -17,6 +17,29 @@ export type WhatsNewEntry = {
 // Entri terbaru di atas. Aturan isi: docs/03-guides/conventions.md#whats-new-untuk-pengguna
 export const whatsNew: WhatsNewEntry[] = [
   {
+    version: "0.4.0",
+    date: "2026-11-30",
+    title: "Tampilan baru dan mode gelap",
+    items: [
+      {
+        type: "baru",
+        text: "Menu di samping untuk pindah ke Hari Ini, Board, Kalender, Laporan, dan lainnya.",
+      },
+      {
+        type: "baru",
+        text: "Pilih tampilan terang, gelap, atau ikuti pengaturan perangkat dari menu akun.",
+      },
+      {
+        type: "peningkatan",
+        text: "Nyaman dipakai di HP: menu bisa dibuka dari tombol di kiri atas.",
+      },
+      {
+        type: "peningkatan",
+        text: "Warna dan tulisan lebih mudah dibaca di kedua tampilan.",
+      },
+    ],
+  },
+  {
     version: "0.3.0",
     date: "2026-11-30",
     title: "Daftar dan masuk",

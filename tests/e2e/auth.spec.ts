@@ -24,7 +24,8 @@ test("daftar → masuk → keluar", async ({ page }) => {
     page.getByText("Halo, Budi E2E.", { exact: false }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Keluar" }).click();
+  await page.getByRole("button", { name: "Menu akun" }).click();
+  await page.getByRole("menuitem", { name: "Keluar" }).click();
   await expect(page).toHaveURL(/\/login$/);
 
   await page.goto("/today");

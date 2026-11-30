@@ -56,7 +56,8 @@ src/
 ├─ presentation/
 │  ├─ actions/                   # server actions per modul
 │  ├─ errors/                    # pemetaan error domain → pesan bahasa awam
-│  ├─ hooks/
+│  ├─ hooks/                     # use-undo-toast.ts, ...
+│  ├─ providers/                 # app-providers.tsx (tema + Toaster), dipasang di root layout
 │  └─ components/
 │     ├─ atoms/  molecules/  organisms/  templates/
 ├─ content/
@@ -158,10 +159,26 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 - Import: file dibaca di browser, divalidasi dengan skema Zod yang sama, lalu dikirim bertahap per jenis data dan per batch (misal 500 baris) ke server action. Urutan: role → member → client → project → label → task → checklist → task_label → activity_log.
 - `format_version` dinaikkan bila struktur file berubah; importer wajib bisa membaca versi sebelumnya.
 
+## UI: Atomic Design & app shell
+
+| Tingkat | Isi saat ini | Aturan |
+| --- | --- | --- |
+| Atoms | shadcn/ui (`Button`, `Input`, `Textarea`, `Checkbox`, `Badge`, `Avatar`, `Kbd`, `Spinner`, `DropdownMenu`, `AlertDialog`, `Sheet`, `Toaster`, ...) + `Icon` | Tanpa logika bisnis |
+| Molecules | `FormField`, `StatusPill`, `PriorityBadge`, `SearchBox`, `EmptyState`, `ConfirmDialog` | Data lewat props, tidak memanggil server action |
+| Organisms | `Sidebar`, `Header`, `UserMenu`, form auth | Boleh memanggil server action |
+| Templates | `AppShell`, `PageLayout`, `ComingSoonPage` | Kerangka tanpa data; isi lewat props/slot |
+
+- Layout `(app)` membungkus semua halaman dengan `AppShell`: sidebar (desktop) atau laci `Sheet` (HP, < 768 px), bar atas berisi `UserMenu`, dan footer versi dari `package.json`. Data user untuk header diambil di layout dalam `<Suspense>` sendiri.
+- `Sidebar` membaca menu aktif dengan `usePathname` di dalam `<Suspense>` (fallback tanpa menu aktif), karena dengan `cacheComponents` hook itu bisa menunda render di route berparameter dinamis.
+- Label status dan prioritas untuk UI ada di `STATUS_STYLES` (`status-pill.tsx`) dan `PRIORITY_STYLES` (`priority-badge.tsx`); nilai validnya tetap dari domain.
+- Tema: `next-themes` menaruh kelas `dark` di `<html>` (`suppressHydrationWarning` di root layout). Pilihan saat ini disimpan di browser (localStorage); sinkron ke `user_preference.theme` belum dibuat karena butuh use case + log aktivitas (T-07).
+- Warna: token di `src/app/globals.css` (`:root` dan `.dark`), termasuk `success`/`warning`/`danger` untuk status (hijau = selesai, kuning = tertahan, merah = mendesak; selalu disertai teks/ikon). `tests/design/contrast.test.ts` memastikan pasangan teks/latar ≥ 4.5:1 dan cincin fokus ≥ 3:1 di kedua tema; token baru yang dipakai untuk teks wajib ditambahkan ke test itu.
+
 ## Error & UX
 
 - Error domain dipetakan ke pesan bahasa awam di presentation ("Kamu tidak punya akses untuk menghapus task ini").
-- Mutasi di client memakai optimistic update + toast dengan tombol **Urungkan** (memanggil use case kebalikan, mis. restore).
+- Mutasi di client memakai optimistic update + toast dengan tombol **Urungkan** (memanggil use case kebalikan, mis. restore). Pakai `useUndoToast()` dari `presentation/hooks` (durasi 5 detik).
+- Dialog konfirmasi (`ConfirmDialog`) hanya untuk aksi yang tidak bisa diurungkan, misal hapus permanen.
 
 ## Testing
 

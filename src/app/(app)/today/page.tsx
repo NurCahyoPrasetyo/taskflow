@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getRequestContext } from "@/lib/request-context";
-import { SignOutButton } from "@/presentation/components/organisms/sign-out-button";
+import { EmptyState } from "@/presentation/components/molecules/empty-state";
+import { PageLayout } from "@/presentation/components/templates/page-layout";
 
 export const metadata: Metadata = { title: "Hari Ini · TaskFlow" };
 
@@ -12,19 +13,18 @@ async function Greeting() {
 
 export default function TodayPage() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10">
-      <header className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Hari Ini</h1>
-          <p className="text-sm text-muted-foreground">
-            <Suspense fallback="Halo.">
-              <Greeting />
-            </Suspense>{" "}
-            Daftar pekerjaanmu akan tampil di sini.
-          </p>
-        </div>
-        <SignOutButton />
-      </header>
-    </main>
+    <PageLayout
+      title="Hari Ini"
+      description={
+        <Suspense fallback="Halo.">
+          <Greeting />
+        </Suspense>
+      }
+    >
+      <EmptyState
+        title="Belum ada pekerjaan untuk hari ini"
+        description="Daftar pekerjaanmu akan tampil di sini."
+      />
+    </PageLayout>
   );
 }
