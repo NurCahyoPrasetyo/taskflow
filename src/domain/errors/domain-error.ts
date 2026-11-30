@@ -22,3 +22,20 @@ export class ForbiddenError extends DomainError {
     super(`missing permission ${permission}`, "forbidden");
   }
 }
+
+export const AUTHENTICATION_FAILURES = [
+  "invalid_credentials",
+  "email_taken",
+  "weak_password",
+  "too_many_attempts",
+  "unknown",
+] as const;
+
+export type AuthenticationFailure = (typeof AUTHENTICATION_FAILURES)[number];
+
+/** Gagal daftar/masuk. Pesan untuk pengguna dibuat di presentation dari `reason`. */
+export class AuthenticationError extends DomainError {
+  constructor(readonly reason: AuthenticationFailure) {
+    super(`authentication failed: ${reason}`, "authentication_failed");
+  }
+}

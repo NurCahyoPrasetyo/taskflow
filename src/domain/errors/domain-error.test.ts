@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DomainError, ForbiddenError, NotFoundError } from "./domain-error";
+import {
+  AuthenticationError,
+  DomainError,
+  ForbiddenError,
+  NotFoundError,
+} from "./domain-error";
 
 describe("domain errors", () => {
   it("NotFoundError menyimpan entitas dan id", () => {
@@ -18,5 +23,13 @@ describe("domain errors", () => {
     expect(error).toBeInstanceOf(DomainError);
     expect(error.code).toBe("forbidden");
     expect(error.permission).toBe("task.delete_any");
+  });
+
+  it("AuthenticationError menyimpan alasan gagal", () => {
+    const error = new AuthenticationError("invalid_credentials");
+
+    expect(error).toBeInstanceOf(DomainError);
+    expect(error.code).toBe("authentication_failed");
+    expect(error.reason).toBe("invalid_credentials");
   });
 });

@@ -43,24 +43,29 @@ src/
 │  ├─ errors/                    # DomainError, NotFoundError, ForbiddenError
 │  └─ repositories/              # interface: TaskRepository, ...
 ├─ application/
-│  ├─ ports/                     # ActivityLogger, Clock, IdGenerator, TransactionRunner
+│  ├─ context/                   # RequestContext (user + sesi; workspace & permission menyusul)
+│  ├─ ports/                     # AuthService, ActivityLogger, Clock, IdGenerator, TransactionRunner
 │  ├─ use-cases/<modul>/         # create-task.ts, change-task-status.ts, ...
 │  └─ dto/                       # skema Zod input/output
 ├─ infrastructure/
 │  ├─ db/                        # schema.ts, client.ts, drizzle-transaction-runner.ts, seed.ts, migrations/
 │  ├─ repositories/              # drizzle-*.ts
 │  ├─ activity/                  # drizzle-activity-logger.ts
-│  ├─ auth/                      # better-auth.ts
+│  ├─ auth/                      # better-auth.ts, better-auth-service.ts, auth-error.ts, session-cookie.ts
 │  └─ transfer/                  # exporter.ts, importer.ts, list-txt-parser.ts
 ├─ presentation/
 │  ├─ actions/                   # server actions per modul
+│  ├─ errors/                    # pemetaan error domain → pesan bahasa awam
 │  ├─ hooks/
 │  └─ components/
 │     ├─ atoms/  molecules/  organisms/  templates/
 ├─ content/
 │  └─ whats-new.ts               # isi halaman What's New
+├─ proxy.ts                      # cek cookie sesi (optimistis), redirect ke /login
 └─ lib/
-   ├─ container.ts               # wiring use case + repository
+   ├─ container.ts               # wiring use case + repository + AuthService
+   ├─ request-context.ts         # getRequestContext() untuk halaman (app) dan server action
+   ├─ routes.ts                  # path publik, redirect aman setelah login
    └─ utils/                     # cn() dan helper umum
 tests/
 ├─ architecture/                 # test aturan lapisan ESLint
@@ -120,6 +125,17 @@ async findById(workspaceId: string, id: string) {
 ```
 
 Server action di `presentation/actions` hanya: ambil sesi → bangun `ctx` → panggil use case → `revalidatePath` → kembalikan hasil atau pesan error ramah.
+
+## Autentikasi
+
+Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain memakai port `AuthService`.
+
+- `src/proxy.ts` (Next.js 16, pengganti middleware) hanya mengecek **ada/tidaknya cookie sesi** untuk semua path kecuali yang publik (`/`, `/login`, `/register`, `/invite/*`, `/api/*`, file statis), lalu mengarahkan ke `/login?next=<path>`. Tidak ada query database di proxy. `proxy.ts` berada di luar elemen boundaries sehingga boleh import `infrastructure/auth/session-cookie`.
+- Validasi sesi sebenarnya: `getRequestContext()` di `lib/request-context.ts` (di-`cache` per request). Layout `(app)` memanggilnya di dalam `<Suspense>` dan **setiap server action wajib memanggilnya sendiri**; tanpa sesi valid → redirect `/login`.
+- Karena `cacheComponents` aktif, komponen yang membaca sesi harus berada di dalam `<Suspense>` miliknya sendiri di halaman (layout `(app)` tidak ikut dirender ulang saat navigasi antar-halaman di dalamnya).
+- Daftar/masuk/keluar lewat server action (`presentation/actions/auth.ts`) yang memanggil `AuthService`; cookie sesi ditulis plugin `nextCookies`. Error Better Auth dipetakan ke `AuthenticationError(reason)` di infrastructure, lalu ke pesan ramah di `presentation/errors/auth-message.ts`.
+- Parameter `next` setelah login hanya menerima path internal (`safeRedirectPath`) agar tidak bisa dipakai untuk open redirect.
+- Pencatatan login/logout ke log aktivitas menyusul di T-07 (butuh workspace dari T-06).
 
 ## Log aktivitas
 

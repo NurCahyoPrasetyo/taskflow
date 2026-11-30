@@ -17,6 +17,19 @@ export type WhatsNewEntry = {
 // Entri terbaru di atas. Aturan isi: docs/03-guides/conventions.md#whats-new-untuk-pengguna
 export const whatsNew: WhatsNewEntry[] = [
   {
+    version: "0.3.0",
+    date: "2026-11-30",
+    title: "Daftar dan masuk",
+    items: [
+      { type: "baru", text: "Buat akun dengan nama, email, dan kata sandi." },
+      { type: "baru", text: "Masuk dan keluar dari TaskFlow kapan saja." },
+      {
+        type: "peningkatan",
+        text: "Pekerjaanmu hanya bisa dibuka setelah kamu masuk.",
+      },
+    ],
+  },
+  {
     version: "0.1.0",
     date: "2026-11-30",
     title: "TaskFlow mulai dibangun",

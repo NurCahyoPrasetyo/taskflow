@@ -4,6 +4,29 @@ Semua perubahan penting dicatat di file ini. Format mengikuti [Keep a Changelog]
 
 ## [Belum dirilis]
 
+## [0.3.0] - 2026-11-30
+
+### Ditambahkan
+
+- Autentikasi Better Auth email + kata sandi dengan adapter Drizzle (`provider: "pg"`) dan endpoint `/api/auth/*` (T-03).
+- Tabel `session`, `account`, `verification` lewat migrasi `0001_auth_tables` (T-03).
+- Baris `user_preference` dibuat otomatis untuk setiap user baru lewat `databaseHooks.user.create.after` (T-03).
+- Halaman Masuk dan Daftar dengan validasi Zod dan pesan bahasa awam, tombol Keluar, serta halaman Hari Ini sementara (T-03).
+- `src/proxy.ts` mengarahkan halaman non-publik tanpa cookie sesi ke `/login?next=...`; layout `(app)` memvalidasi sesi ke database (T-03).
+- Port `AuthService`, tipe `RequestContext`, `AuthenticationError`, dan helper `getRequestContext()` untuk halaman dan server action (T-03).
+- Atom `Input`, `Label` (shadcn) dan molecule `FormField` (T-03).
+- Test unit, integrasi (daftar → preferensi dibuat, kata sandi salah ditolak), dan e2e daftar → masuk → keluar; teardown e2e menghapus user test (T-03).
+
+### Diubah
+
+- `loadLocalEnv()` dipindah ke `db/load-local-env.ts` agar akses filesystem tidak ikut ter-bundle ke aplikasi (T-03).
+- Halaman awal menampilkan tombol Masuk dan Daftar (T-03).
+
+### Keamanan
+
+- Tujuan redirect setelah login hanya menerima path internal (mencegah open redirect) (T-03).
+- Kata sandi disimpan sebagai hash oleh Better Auth; panjang 8–128 karakter (T-03).
+
 ## [0.2.0] - 2026-11-30
 
 ### Ditambahkan

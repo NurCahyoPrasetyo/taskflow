@@ -200,7 +200,15 @@ erDiagram
     }
 ```
 
-Tabel `user` dibuat di T-02 (kolom inti Better Auth) karena banyak tabel bisnis mereferensikannya. Tabel `session`, `account`, dan `verification` ditambahkan di T-03; kolomnya mengikuti dokumentasi Better Auth dan tidak diubah manual.
+Tabel `user` dibuat di T-02 (kolom inti Better Auth) karena banyak tabel bisnis mereferensikannya. Tabel `session`, `account`, dan `verification` ditambahkan di T-03 (migrasi `0001_auth_tables`); kolomnya mengikuti skema bawaan Better Auth 1.x dan tidak diubah manual:
+
+| Tabel | Kolom | Catatan |
+| --- | --- | --- |
+| session | id, expires_at, token (unique), ip_address, user_agent, user_id (FK cascade), created_at, updated_at | Satu baris per sesi login; berlaku 30 hari, diperpanjang saat aktif |
+| account | id, account_id, provider_id, user_id (FK cascade), access_token, refresh_token, id_token, access_token_expires_at, refresh_token_expires_at, scope, password, created_at, updated_at | Login email memakai `provider_id = credential`; `password` berisi hash, tidak pernah ikut export atau log |
+| verification | id, identifier, value, expires_at, created_at, updated_at | Token verifikasi/reset (belum dipakai di MVP) |
+
+Baris `user_preference` dibuat otomatis lewat hook Better Auth `databaseHooks.user.create.after` setiap ada user baru.
 
 Skema di kode: `src/infrastructure/db/schema.ts`; migrasi: `src/infrastructure/db/migrations`.
 
@@ -237,6 +245,8 @@ Skema di kode: `src/infrastructure/db/schema.ts`; migrasi: `src/infrastructure/d
 | invitation | unique (token_hash); (workspace_id, email) | Buka link undangan, cek undangan tertunda |
 | task_checklist_item | (task_id, position) | Urutan checklist |
 | data_transfer | (workspace_id, created_at desc) | Riwayat export/import |
+| session, account | (user_id); session unique (token) | Cek sesi tiap request, hapus akun |
+| verification | (identifier) | Cari token verifikasi |
 | member, project_alias, project_member, task_label | index pada FK (`role_id`, `project_id`, `user_id`, `label_id`) | Join dan cek sebelum hapus |
 
 ## Fase 2 (belum di MVP)

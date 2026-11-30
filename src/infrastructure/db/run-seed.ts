@@ -1,6 +1,7 @@
 // Jalankan dengan `npm run db:seed`. Hanya untuk database dev, jangan ke production.
 import { createDatabase } from "./client";
-import { loadLocalEnv, requireEnv } from "./env";
+import { requireEnv } from "./env";
+import { loadLocalEnv } from "./load-local-env";
 import { seedDemoData } from "./seed";
 
 async function main() {

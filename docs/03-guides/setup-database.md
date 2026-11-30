@@ -61,7 +61,8 @@ Atur region Vercel Functions ke **Singapore (`sin1`)** agar dekat dengan databas
 | --- | --- |
 | `src/infrastructure/db/client.ts` | `createDatabase(url)` (postgres-js, `prepare: false` wajib untuk transaction pooler) dan `getDb()` untuk koneksi aplikasi bersama dari `DATABASE_URL` |
 | `drizzle.config.ts` | drizzle-kit memakai `DIRECT_URL`; `.env.local` dimuat otomatis. `db:generate` tidak butuh koneksi |
-| `src/infrastructure/db/env.ts` | Memuat `.env.local` untuk script di luar Next.js (drizzle-kit, seed) |
+| `src/infrastructure/db/env.ts` | `requireEnv()`: pesan jelas bila env var belum diisi |
+| `src/infrastructure/db/load-local-env.ts` | Memuat `.env.local` untuk script di luar Next.js (drizzle-kit, seed, teardown e2e) |
 
 Better Auth memakai adapter Drizzle dengan `provider: "pg"`.
 
