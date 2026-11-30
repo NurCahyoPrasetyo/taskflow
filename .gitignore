@@ -1,0 +1,37 @@
+# Data pribadi: log kerja lama berisi nama klien dan credential, jangan di-push ke repo publik
+docs/archive/list.txt
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Dependencies & build
+node_modules/
+.next/
+out/
+build/
+dist/
+
+# Test
+coverage/
+playwright-report/
+test-results/
+
+# Database lokal & backup
+*.db
+*.dump
+backup-*.sql
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Misc
+*.log
+.vercel
+*.tsbuildinfo
+next-env.d.ts

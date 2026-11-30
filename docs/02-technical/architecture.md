@@ -1,0 +1,136 @@
+# Arsitektur TaskFlow
+
+Per 30-11-2026. Clean Architecture untuk logika, Atomic Design untuk UI. Ringkasan stack ada di [prd.md](../01-product/prd.md#tech-stack--arsitektur); dokumen ini menjelaskan aturan yang dipakai saat menulis kode.
+
+## Lapisan dan arah dependensi
+
+```mermaid
+flowchart LR
+    P[presentation<br/>app routes, server actions, components] --> A[application<br/>use cases, ports]
+    A --> D[domain<br/>entities, value objects, rules]
+    I[infrastructure<br/>Drizzle, Better Auth, exporter] --> A
+    I --> D
+```
+
+| Lapisan | Boleh import | Tidak boleh import |
+| --- | --- | --- |
+| `domain` | tidak ada (TypeScript murni) | Next.js, React, Drizzle, Better Auth, Zod |
+| `application` | `domain`, Zod | Next.js, React, Drizzle, Better Auth |
+| `infrastructure` | `domain`, `application`, Drizzle, Better Auth, library luar | `presentation` |
+| `presentation` | `application` (lewat container), `domain` untuk tipe | `infrastructure` langsung (kecuali `lib/container`) |
+
+Aturan ini dicek dengan ESLint (`eslint-plugin-boundaries` atau `no-restricted-imports`).
+
+## Struktur folder
+
+```text
+src/
+├─ app/                          # Next.js App Router (tipis)
+│  ├─ (auth)/login, register, invite/[token]
+│  ├─ (app)/today, projects/[slug], board, calendar, reports,
+│  │       clients, activity, whats-new, settings/(members|roles|labels|data)
+│  └─ api/auth/[...all]/route.ts # Better Auth handler
+│  └─ api/export/route.ts        # streaming export
+├─ domain/
+│  ├─ entities/                  # task.ts, project.ts, client.ts, member.ts, role.ts
+│  ├─ value-objects/             # task-status.ts, priority.ts, permission.ts
+│  ├─ errors/                    # DomainError, NotFoundError, ForbiddenError
+│  └─ repositories/              # interface: TaskRepository, ...
+├─ application/
+│  ├─ ports/                     # ActivityLogger, Clock, IdGenerator, TransactionRunner
+│  ├─ use-cases/<modul>/         # create-task.ts, change-task-status.ts, ...
+│  └─ dto/                       # skema Zod input/output
+├─ infrastructure/
+│  ├─ db/                        # schema.ts, client.ts, migrations/
+│  ├─ repositories/              # drizzle-*.ts
+│  ├─ activity/                  # drizzle-activity-logger.ts
+│  ├─ auth/                      # better-auth.ts
+│  └─ transfer/                  # exporter.ts, importer.ts, list-txt-parser.ts
+├─ presentation/
+│  ├─ actions/                   # server actions per modul
+│  ├─ hooks/
+│  └─ components/
+│     ├─ atoms/  molecules/  organisms/  templates/
+├─ content/
+│  └─ whats-new.ts               # isi halaman What's New
+└─ lib/
+   ├─ container.ts               # wiring use case + repository
+   └─ utils/
+```
+
+## Pola use case
+
+Setiap aksi yang mengubah data melewati use case dengan urutan yang sama:
+
+1. Validasi input dengan Zod.
+2. Ambil konteks: user, workspace, permission (`ctx`).
+3. Cek permission → lempar `ForbiddenError` bila tidak boleh.
+4. Jalankan aturan domain.
+5. Simpan lewat repository **dan** tulis log aktivitas di dalam satu transaksi.
+6. Kembalikan DTO.
+
+```ts
+// src/application/use-cases/task/change-task-status.ts (gambaran)
+export class ChangeTaskStatus {
+  constructor(
+    private tasks: TaskRepository,
+    private activity: ActivityLogger,
+    private tx: TransactionRunner,
+  ) {}
+
+  async execute(ctx: RequestContext, input: ChangeTaskStatusInput) {
+    const data = changeTaskStatusSchema.parse(input);
+    ctx.require("task.update");
+
+    return this.tx.run(async () => {
+      const task = await this.tasks.findById(ctx.workspaceId, data.taskId);
+      const before = task.status;
+      task.changeStatus(data.status); // aturan transisi di domain
+      await this.tasks.save(task);
+      await this.activity.log(ctx, {
+        entityType: "task",
+        entityId: task.id,
+        action: "status_changed",
+        changes: { status: { before, after: task.status } },
+      });
+      return toTaskDto(task);
+    });
+  }
+}
+```
+
+Server action di `presentation/actions` hanya: ambil sesi → bangun `ctx` → panggil use case → `revalidatePath` → kembalikan hasil atau pesan error ramah.
+
+## Log aktivitas
+
+- Port `ActivityLogger` di application, implementasi Drizzle di infrastructure.
+- Wajib dipanggil di setiap use case yang mengubah data. Review PR/task menolak use case mutasi tanpa log.
+- `changes` hanya berisi field yang berubah. Field sensitif (password, token, `token_hash`) tidak pernah dimasukkan.
+- `summary` dibuat dari template per aksi agar halaman Aktivitas tidak perlu merakit kalimat.
+- Login/logout dicatat lewat hook Better Auth.
+
+## Permission
+
+- Kode permission didefinisikan di `domain/value-objects/permission.ts` (contoh `client.manage`, `project.view_all`, `task.delete_any`, `data.transfer`, `activity.view_all`).
+- `RequestContext.require(code)` dipakai di use case; UI hanya menyembunyikan tombol sebagai kenyamanan.
+- Query daftar project/task menerapkan filter `project_member` bila user tidak punya `project.view_all`.
+
+## Export & import
+
+- Format file: `{ meta: { format_version, app_version, exported_at, workspace }, data: { clients: [], projects: [], ... } }`.
+- Export memakai Route Handler dengan `ReadableStream` agar tidak terkena batas body Vercel (sekitar 4,5 MB).
+- Import: file dibaca di browser, divalidasi dengan skema Zod yang sama, lalu dikirim bertahap per jenis data dan per batch (misal 500 baris) ke server action. Urutan: role → member → client → project → label → task → checklist → task_label → activity_log.
+- `format_version` dinaikkan bila struktur file berubah; importer wajib bisa membaca versi sebelumnya.
+
+## Error & UX
+
+- Error domain dipetakan ke pesan bahasa awam di presentation ("Kamu tidak punya akses untuk menghapus task ini").
+- Mutasi di client memakai optimistic update + toast dengan tombol **Urungkan** (memanggil use case kebalikan, mis. restore).
+
+## Testing
+
+| Jenis | Alat | Cakupan wajib |
+| --- | --- | --- |
+| Unit | Vitest | Domain (transisi status, permission, parser quick add, parser list.txt) dan use case dengan repository palsu |
+| Integrasi | Vitest + database dev/lokal | Repository Drizzle, exporter/importer bolak-balik (export → import → data sama) |
+| E2E | Playwright | Alur utama per fitur: login, buat task, pindah status, laporan, export/import |
