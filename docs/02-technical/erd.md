@@ -200,7 +200,9 @@ erDiagram
     }
 ```
 
-Tabel `session`, `account`, dan `verification` dibuat dan dikelola Better Auth; kolomnya mengikuti dokumentasi Better Auth dan tidak diubah manual.
+Tabel `user` dibuat di T-02 (kolom inti Better Auth) karena banyak tabel bisnis mereferensikannya. Tabel `session`, `account`, dan `verification` ditambahkan di T-03; kolomnya mengikuti dokumentasi Better Auth dan tidak diubah manual.
+
+Skema di kode: `src/infrastructure/db/schema.ts`; migrasi: `src/infrastructure/db/migrations`.
 
 ## Catatan desain
 
@@ -215,7 +217,10 @@ Tabel `session`, `account`, dan `verification` dibuat dan dikelola Better Auth; 
 | Log aktivitas | Hanya insert, tidak pernah di-update/dihapus oleh aplikasi. `changes` hanya menyimpan field yang berubah |
 | Laporan harian | Diambil dari `activity_log` dengan `action = 'status_changed'` dan `entity_type = 'task'` |
 | What's New | Tidak ada tabel; isi dari `src/content/whats-new.ts`, status baca di `user_preference.last_seen_version` |
-| Cascade | Hapus workspace → hapus semua isinya. Hapus task (hard delete) → hapus checklist & task_label. Client/project tidak bisa di-hard delete bila masih punya task |
+| Cascade | Hapus workspace → hapus semua isinya. Hapus task (hard delete) → hapus checklist & task_label. Client tidak bisa di-hard delete bila masih punya project; project tidak bisa di-hard delete bila masih punya task (FK `no action`, bukan `restrict`, agar cascade dari workspace tetap jalan) |
+| Hapus user | `member`, `project_member`, `user_preference` ikut terhapus; `task.assignee_id` dan `activity_log.actor_id` menjadi null; kolom `created_by`/`owner_id`/`invited_by` menahan penghapusan |
+| CHECK constraint | `task.status`, `task.priority` (0–4), `project.status`, `member.status`, `invitation.status`, `data_transfer.type`/`status`, `user_preference.theme`, dan `project_alias.alias` harus lowercase. Nilai diambil dari `src/domain/value-objects` |
+| Nilai bawaan | `task.status = todo`, `task.priority = 2`, `project.status = active`, `member.status = active`, `invitation.status = pending`, `data_transfer.status = pending`, `user_preference.theme = system`, `role.permissions = {}` |
 
 ## Index penting
 
@@ -228,6 +233,11 @@ Tabel `session`, `account`, dan `verification` dibuat dan dikelola Better Auth; 
 | task | (workspace_id, status, deleted_at); (workspace_id, due_date); (project_id, position); (assignee_id) | Hari Ini, kalender, board, filter |
 | activity_log | (workspace_id, created_at desc); (entity_type, entity_id, created_at desc); (actor_id, created_at desc) | Halaman Aktivitas, tab Riwayat, laporan |
 | label | unique (workspace_id, name) | |
+| role | unique (workspace_id, name) | Nama role tidak dobel dalam satu workspace |
+| invitation | unique (token_hash); (workspace_id, email) | Buka link undangan, cek undangan tertunda |
+| task_checklist_item | (task_id, position) | Urutan checklist |
+| data_transfer | (workspace_id, created_at desc) | Riwayat export/import |
+| member, project_alias, project_member, task_label | index pada FK (`role_id`, `project_id`, `user_id`, `label_id`) | Join dan cek sebelum hapus |
 
 ## Fase 2 (belum di MVP)
 

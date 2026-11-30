@@ -2,7 +2,7 @@
 
 Web app manajemen task untuk developer dan tim kecil yang memegang banyak klien sekaligus. Terinspirasi Trello dan Asana, dengan tampilan sederhana yang mudah dipakai orang awam.
 
-> **Status:** tahap pengembangan (v0.1.0). Kerangka project sudah siap; fitur dibangun bertahap sesuai [daftar task](docs/04-tasks/README.md) menuju rilis v1.0.0.
+> **Status:** tahap pengembangan (v0.2.0). Kerangka project dan skema database sudah siap; fitur dibangun bertahap sesuai [daftar task](docs/04-tasks/README.md) menuju rilis v1.0.0.
 
 ## Kenapa TaskFlow
 
@@ -52,7 +52,8 @@ Butuh Node.js 22 atau lebih baru.
 ```bash
 npm install
 cp .env.example .env.local      # isi koneksi Supabase dan BETTER_AUTH_SECRET
-npm run db:migrate              # tersedia mulai T-02
+npm run db:migrate              # buat tabel di database
+npm run db:seed                 # opsional: data contoh untuk dev
 npm run dev                     # buka http://localhost:3000
 ```
 
@@ -68,10 +69,12 @@ Sebelum menjalankan e2e pertama kali, pasang browser Playwright: `npx playwright
 | `npm run build` / `npm run start`            | Build dan jalankan versi production                             |
 | `npm run lint`                               | ESLint, termasuk aturan batas lapisan Clean Architecture        |
 | `npm run typecheck`                          | Generate tipe route Next.js lalu `tsc --noEmit`                 |
-| `npm run test` / `npm run test:watch`        | Unit test Vitest (`src/**/*.test.ts(x)`, `tests/**/*.test.ts`)  |
+| `npm run test` / `npm run test:watch`        | Unit + integrasi Vitest (integrasi butuh `DATABASE_URL`)        |
 | `npm run test:e2e`                           | E2E Playwright (`tests/e2e`), otomatis menyalakan `npm run dev` |
 | `npm run format` / `npm run format:check`    | Prettier                                                        |
-| `npm run db:generate` / `npm run db:migrate` | drizzle-kit (konfigurasi `drizzle.config.ts` dibuat di T-02)    |
+| `npm run db:generate` / `npm run db:migrate` | drizzle-kit: buat file migrasi / jalankan ke `DIRECT_URL`       |
+| `npm run db:seed`                            | Data contoh dev (aman dijalankan ulang)                         |
+| `npm run db:studio`                          | Drizzle Studio untuk melihat isi database                       |
 
 Cek lengkap sebelum menyerahkan task:
 

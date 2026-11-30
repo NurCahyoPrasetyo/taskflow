@@ -5,7 +5,7 @@
 **Tujuan**: pengguna bisa daftar, masuk, dan keluar; semua halaman aplikasi terlindungi.
 
 **Scope**
-- Better Auth email + password dengan adapter Drizzle (`provider: "pg"`), tabel user/session/account/verification lewat migrasi.
+- Better Auth email + password dengan adapter Drizzle (`provider: "pg"`), tabel session/account/verification lewat migrasi. Tabel `user` sudah dibuat di T-02 (kolom inti Better Auth); sesuaikan bila Better Auth butuh kolom tambahan.
 - Halaman Masuk dan Daftar (bahasa awam, validasi jelas), tombol Keluar.
 - Middleware/guard untuk grup `(app)`; redirect ke login.
 - Tabel `user_preference` dibuat otomatis saat user baru.

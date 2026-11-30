@@ -47,7 +47,7 @@ src/
 │  ├─ use-cases/<modul>/         # create-task.ts, change-task-status.ts, ...
 │  └─ dto/                       # skema Zod input/output
 ├─ infrastructure/
-│  ├─ db/                        # schema.ts, client.ts, migrations/
+│  ├─ db/                        # schema.ts, client.ts, drizzle-transaction-runner.ts, seed.ts, migrations/
 │  ├─ repositories/              # drizzle-*.ts
 │  ├─ activity/                  # drizzle-activity-logger.ts
 │  ├─ auth/                      # better-auth.ts
@@ -64,6 +64,7 @@ src/
    └─ utils/                     # cn() dan helper umum
 tests/
 ├─ architecture/                 # test aturan lapisan ESLint
+├─ integration/                  # test dengan database dev (dilewati bila DATABASE_URL kosong)
 └─ e2e/                          # Playwright
 ```
 
@@ -108,6 +109,16 @@ export class ChangeTaskStatus {
 }
 ```
 
+`TransactionRunner` diimplementasikan oleh `DrizzleTransactionRunner` (`infrastructure/db/drizzle-transaction-runner.ts`). Transaksi aktif disimpan di `AsyncLocalStorage`, jadi repository tidak menerima `tx` sebagai argumen: cukup pakai `executor(db)` yang mengembalikan transaksi aktif atau koneksi biasa. Panggilan `run` bersarang ikut transaksi luar.
+
+```ts
+// src/infrastructure/repositories/drizzle-task-repository.ts (gambaran)
+async findById(workspaceId: string, id: string) {
+  const [row] = await executor(this.db).select().from(task).where(/* ... */);
+  // ...
+}
+```
+
 Server action di `presentation/actions` hanya: ambil sesi → bangun `ctx` → panggil use case → `revalidatePath` → kembalikan hasil atau pesan error ramah.
 
 ## Log aktivitas
@@ -148,4 +159,5 @@ Lokasi file test:
 
 - Unit test ditaruh di samping file yang diuji: `task.ts` → `task.test.ts` (`.test.tsx` untuk komponen, memakai Testing Library + jsdom).
 - Test lintas lapisan di `tests/` (misal `tests/architecture`); E2E di `tests/e2e/*.spec.ts`.
+- Test integrasi di `tests/integration` memakai `DATABASE_URL` dari `.env.local` dan berjalan di dalam transaksi yang selalu dibatalkan, sehingga tidak meninggalkan data. Tanpa `DATABASE_URL` test ini dilewati.
 - Komponen shadcn/ui dipasang dengan `npx shadcn add <nama>` dan masuk ke `presentation/components/atoms` (alias di `components.json`).

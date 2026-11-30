@@ -35,6 +35,10 @@ Sumber: [Supabase pricing](https://supabase.com/pricing), [Project pausing](http
 
 Direct connection (`db.<ref>.supabase.co`) hanya IPv6 di paket Free, jadi dari jaringan biasa pakai **Session pooler**.
 
+Salin connection string persis dari dialog **Connect** (host pooler bisa `aws-0-...` atau `aws-1-...` tergantung project), lalu ganti `[YOUR-PASSWORD]` dengan database password. Bila password berisi karakter seperti `@`, `#`, `/`, tulis dalam bentuk URL-encoded (`@` menjadi `%40`).
+
+Project URL dan publishable/secret key Supabase **tidak dipakai**: TaskFlow memakai Supabase hanya sebagai PostgreSQL, bukan lewat Supabase API.
+
 ## Environment variables
 
 `.env.local` (jangan di-commit):
@@ -53,36 +57,24 @@ Atur region Vercel Functions ke **Singapore (`sin1`)** agar dekat dengan databas
 
 ## Koneksi Drizzle
 
-```ts
-// src/infrastructure/db/client.ts
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
-
-// prepare: false wajib untuk transaction pooler Supabase
-const client = postgres(process.env.DATABASE_URL!, { prepare: false });
-export const db = drizzle({ client });
-```
-
-```ts
-// drizzle.config.ts
-import { defineConfig } from "drizzle-kit";
-
-export default defineConfig({
-  schema: "./src/infrastructure/db/schema.ts",
-  out: "./src/infrastructure/db/migrations",
-  dialect: "postgresql",
-  dbCredentials: { url: process.env.DIRECT_URL! },
-});
-```
+| File | Isi |
+| --- | --- |
+| `src/infrastructure/db/client.ts` | `createDatabase(url)` (postgres-js, `prepare: false` wajib untuk transaction pooler) dan `getDb()` untuk koneksi aplikasi bersama dari `DATABASE_URL` |
+| `drizzle.config.ts` | drizzle-kit memakai `DIRECT_URL`; `.env.local` dimuat otomatis. `db:generate` tidak butuh koneksi |
+| `src/infrastructure/db/env.ts` | Memuat `.env.local` untuk script di luar Next.js (drizzle-kit, seed) |
 
 Better Auth memakai adapter Drizzle dengan `provider: "pg"`.
 
 ## Migrasi database
 
 ```bash
-npx drizzle-kit generate   # buat file SQL migrasi dari perubahan schema.ts
-npx drizzle-kit migrate    # jalankan ke database sesuai DIRECT_URL
+npm run db:generate -- --name <nama>   # buat file SQL migrasi dari perubahan schema.ts
+npm run db:migrate                     # jalankan ke database sesuai DIRECT_URL
+npm run db:seed                        # data contoh (hanya dev, aman dijalankan ulang)
+npm run test                           # termasuk test integrasi ke DATABASE_URL
 ```
+
+Seed membuat user `demo@taskflow.local` (tidak bisa login), workspace `demo`, 2 client, 3 project, dan 10 task dengan ID tetap, sehingga menjalankan ulang tidak menambah duplikat. Test integrasi berjalan di dalam transaksi yang dibatalkan, jadi aman ke database dev.
 
 Aturan:
 
