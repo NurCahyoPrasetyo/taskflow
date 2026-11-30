@@ -6,7 +6,7 @@ Per 30-11-2026. MVP dipecah menjadi 23 task berurutan, dari `v0.1.0` sampai rili
 
 | ID | Task | Bergantung | Versi target | Status |
 | --- | --- | --- | --- | --- |
-| [T-01](T-01-setup-project.md) | Setup project & tooling | — | 0.1.0 | Belum |
+| [T-01](T-01-setup-project.md) | Setup project & tooling | — | 0.1.0 | Selesai (v0.1.0, 30-11-2026) |
 | [T-02](T-02-database-schema.md) | Database Supabase + Drizzle + skema MVP | T-01 | 0.2.0 | Belum |
 | [T-03](T-03-auth.md) | Autentikasi Better Auth | T-02 | 0.3.0 | Belum |
 | [T-04](T-04-design-system-app-shell.md) | Design system & app shell (Atomic Design) | T-03 | 0.4.0 | Belum |
@@ -67,4 +67,7 @@ Kerjakan task T-XX.
    saya cek manual. Lalu berikan blok siap salin berisi: nama branch task/T-XX-<slug>,
    commit message Conventional Commits (Refs: T-XX, Version: X.Y.Z), dan perintah tag vX.Y.Z.
    Saya yang akan commit dan push sendiri.
+8. Tutup dengan bagian "Task berikutnya": task pertama berstatus "Belum" di
+   docs/04-tasks/README.md yang dependensinya Selesai, persiapan yang harus saya lakukan
+   sebelum mulai (akun, env var, data), dan prompt siap salin "Kerjakan T-XX."
 ```

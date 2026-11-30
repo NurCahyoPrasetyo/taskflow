@@ -12,11 +12,15 @@ node_modules/
 out/
 build/
 dist/
+.pnp
+.pnp.*
 
 # Test
 coverage/
 playwright-report/
 test-results/
+blob-report/
+playwright/.cache/
 
 # Database lokal & backup
 *.db
@@ -32,6 +36,9 @@ Thumbs.db
 
 # Misc
 *.log
+*.pem
+*.bak
+*.orig
 .vercel
 *.tsbuildinfo
 next-env.d.ts

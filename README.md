@@ -2,7 +2,7 @@
 
 Web app manajemen task untuk developer dan tim kecil yang memegang banyak klien sekaligus. Terinspirasi Trello dan Asana, dengan tampilan sederhana yang mudah dipakai orang awam.
 
-> **Status:** tahap perencanaan. Dokumentasi lengkap sudah siap; implementasi dimulai dari task T-01 (v0.1.0) menuju rilis v1.0.0.
+> **Status:** tahap pengembangan (v0.1.0). Kerangka project sudah siap; fitur dibangun bertahap sesuai [daftar task](docs/04-tasks/README.md) menuju rilis v1.0.0.
 
 ## Kenapa TaskFlow
 
@@ -22,36 +22,66 @@ Menggantikan catatan harian di file teks yang setiap hari harus menyalin ulang t
 
 ## Tech stack
 
-| Bagian | Teknologi |
-| --- | --- |
-| Framework | Next.js (App Router) + TypeScript |
-| Database | Supabase PostgreSQL + Drizzle ORM |
-| Auth | Better Auth (email + password) |
-| UI | Tailwind CSS + shadcn/ui, Atomic Design |
+| Bagian     | Teknologi                                                              |
+| ---------- | ---------------------------------------------------------------------- |
+| Framework  | Next.js (App Router) + TypeScript                                      |
+| Database   | Supabase PostgreSQL + Drizzle ORM                                      |
+| Auth       | Better Auth (email + password)                                         |
+| UI         | Tailwind CSS + shadcn/ui, Atomic Design                                |
 | Arsitektur | Clean Architecture (domain, application, infrastructure, presentation) |
-| Testing | Vitest + Playwright |
-| Deploy | Vercel |
+| Testing    | Vitest + Playwright                                                    |
+| Deploy     | Vercel                                                                 |
 
 ## Dokumentasi
 
 Mulai dari [docs/README.md](docs/README.md).
 
-| Dokumen | Isi |
-| --- | --- |
-| [PRD](docs/01-product/prd.md) | Masalah, tujuan, fitur, prinsip desain |
-| [Arsitektur](docs/02-technical/architecture.md) | Lapisan, struktur folder, pola use case |
-| [ERD](docs/02-technical/erd.md) | Skema database |
-| [Konvensi](docs/03-guides/conventions.md) | Definition of Done, versi, commit, changelog |
-| [Setup database](docs/03-guides/setup-database.md) | Supabase, migrasi, backup & restore |
-| [Task](docs/04-tasks/README.md) | 23 task MVP dan statusnya |
+| Dokumen                                            | Isi                                          |
+| -------------------------------------------------- | -------------------------------------------- |
+| [PRD](docs/01-product/prd.md)                      | Masalah, tujuan, fitur, prinsip desain       |
+| [Arsitektur](docs/02-technical/architecture.md)    | Lapisan, struktur folder, pola use case      |
+| [ERD](docs/02-technical/erd.md)                    | Skema database                               |
+| [Konvensi](docs/03-guides/conventions.md)          | Definition of Done, versi, commit, changelog |
+| [Setup database](docs/03-guides/setup-database.md) | Supabase, migrasi, backup & restore          |
+| [Task](docs/04-tasks/README.md)                    | 23 task MVP dan statusnya                    |
 
 ## Menjalankan secara lokal
 
-Instruksi lengkap akan tersedia setelah T-01 selesai. Gambaran langkahnya:
+Butuh Node.js 22 atau lebih baru.
 
-1. Clone repo dan jalankan `npm install`.
-2. Salin `.env.example` menjadi `.env.local`, isi koneksi Supabase dan `BETTER_AUTH_SECRET` (lihat [setup database](docs/03-guides/setup-database.md)).
-3. Jalankan `npm run db:migrate`, lalu `npm run dev`.
+```bash
+npm install
+cp .env.example .env.local      # isi koneksi Supabase dan BETTER_AUTH_SECRET
+npm run db:migrate              # tersedia mulai T-02
+npm run dev                     # buka http://localhost:3000
+```
+
+Panduan koneksi database dan env var ada di [setup database](docs/03-guides/setup-database.md).
+
+Sebelum menjalankan e2e pertama kali, pasang browser Playwright: `npx playwright install chromium`.
+
+### Script npm
+
+| Script                                       | Kegunaan                                                        |
+| -------------------------------------------- | --------------------------------------------------------------- |
+| `npm run dev`                                | Server pengembangan                                             |
+| `npm run build` / `npm run start`            | Build dan jalankan versi production                             |
+| `npm run lint`                               | ESLint, termasuk aturan batas lapisan Clean Architecture        |
+| `npm run typecheck`                          | Generate tipe route Next.js lalu `tsc --noEmit`                 |
+| `npm run test` / `npm run test:watch`        | Unit test Vitest (`src/**/*.test.ts(x)`, `tests/**/*.test.ts`)  |
+| `npm run test:e2e`                           | E2E Playwright (`tests/e2e`), otomatis menyalakan `npm run dev` |
+| `npm run format` / `npm run format:check`    | Prettier                                                        |
+| `npm run db:generate` / `npm run db:migrate` | drizzle-kit (konfigurasi `drizzle.config.ts` dibuat di T-02)    |
+
+Cek lengkap sebelum menyerahkan task:
+
+```bash
+npm run lint && npm run typecheck && npm run test && npm run test:e2e
+```
+
+### Struktur kode
+
+Folder `src/` mengikuti [arsitektur](docs/02-technical/architecture.md): `domain`, `application`, `infrastructure`, `presentation` (komponen Atomic Design di `presentation/components`), `app` (route Next.js), `content` (isi What's New), dan `lib`. Komponen shadcn/ui ditambahkan dengan `npx shadcn add <nama>` dan otomatis masuk ke `src/presentation/components/atoms`.
 
 ## Alur pengembangan
 

@@ -9,6 +9,7 @@ Web app manajemen task (Next.js + TypeScript, Supabase PostgreSQL + Drizzle, Bet
 - `docs/03-guides/conventions.md`: Definition of Done, versi, commit, CHANGELOG, What's New.
 - `docs/04-tasks/README.md`: status dan urutan task; detail tiap task di `docs/04-tasks/T-XX-*.md`.
 - `docs/01-product/prd.md`: baca hanya bila butuh konteks produk.
+- `AGENTS.md`: project memakai Next.js 16; cek panduan di `node_modules/next/dist/docs/` sebelum menulis kode Next.js.
 
 ## Aturan utama
 
@@ -32,3 +33,4 @@ Web app manajemen task (Next.js + TypeScript, Supabase PostgreSQL + Drizzle, Bet
 3. Implementasi + test, lalu jalankan `npm run lint && npm run typecheck && npm run test` (dan `npm run test:e2e` bila ada UI) sampai lulus.
 4. Definition of Done: naikkan versi, tambah `CHANGELOG.md` dan `src/content/whats-new.ts`, perbarui docs terdampak dan status task menjadi `Selesai (vX.Y.Z, dd-mm-yyyy)`.
 5. Jangan commit/tag/push. Akhiri dengan: ringkasan yang dibuat, hasil test, versi baru, hal yang perlu dicek manual, lalu blok siap salin berisi nama branch, commit message Conventional Commits (dengan `Refs: T-XX` dan `Version: X.Y.Z`), dan perintah tag `vX.Y.Z`.
+6. Tutup dengan bagian **Task berikutnya**: task pertama berstatus `Belum` di `docs/04-tasks/README.md` yang semua dependensinya Selesai (sebutkan bila dependensinya baru Selesai setelah commit ini di-merge), persiapan yang harus dilakukan maintainer sebelum mulai (akun, env var, data), lalu blok siap salin berisi prompt `Kerjakan T-XX.`

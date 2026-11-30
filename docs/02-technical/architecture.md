@@ -19,7 +19,13 @@ flowchart LR
 | `infrastructure` | `domain`, `application`, Drizzle, Better Auth, library luar | `presentation` |
 | `presentation` | `application` (lewat container), `domain` untuk tipe | `infrastructure` langsung (kecuali `lib/container`) |
 
-Aturan ini dicek dengan ESLint (`eslint-plugin-boundaries` atau `no-restricted-imports`).
+Aturan ini dicek oleh `npm run lint` (konfigurasi di `eslint.config.mjs`):
+
+- `boundaries/dependencies` (eslint-plugin-boundaries) menolak import antar-folder `src/*` yang tidak diizinkan tabel di atas, baik lewat alias `@/` maupun path relatif. Rule ini hanya menilai import yang file tujuannya ada.
+- `no-restricted-imports` per lapisan menolak library luar (Next.js, React, Drizzle, Better Auth, Zod di domain) dan alias `@/<lapisan>` yang terlarang, termasuk yang filenya belum ada.
+- `tests/architecture/layer-boundaries.test.ts` memastikan kedua aturan tetap aktif.
+
+`app/` diperlakukan sama dengan `presentation`; `lib/` (container) satu-satunya tempat di luar infrastructure yang boleh import infrastructure.
 
 ## Struktur folder
 
@@ -55,7 +61,10 @@ src/
 │  └─ whats-new.ts               # isi halaman What's New
 └─ lib/
    ├─ container.ts               # wiring use case + repository
-   └─ utils/
+   └─ utils/                     # cn() dan helper umum
+tests/
+├─ architecture/                 # test aturan lapisan ESLint
+└─ e2e/                          # Playwright
 ```
 
 ## Pola use case
@@ -134,3 +143,9 @@ Server action di `presentation/actions` hanya: ambil sesi → bangun `ctx` → p
 | Unit | Vitest | Domain (transisi status, permission, parser quick add, parser list.txt) dan use case dengan repository palsu |
 | Integrasi | Vitest + database dev/lokal | Repository Drizzle, exporter/importer bolak-balik (export → import → data sama) |
 | E2E | Playwright | Alur utama per fitur: login, buat task, pindah status, laporan, export/import |
+
+Lokasi file test:
+
+- Unit test ditaruh di samping file yang diuji: `task.ts` → `task.test.ts` (`.test.tsx` untuk komponen, memakai Testing Library + jsdom).
+- Test lintas lapisan di `tests/` (misal `tests/architecture`); E2E di `tests/e2e/*.spec.ts`.
+- Komponen shadcn/ui dipasang dengan `npx shadcn add <nama>` dan masuk ke `presentation/components/atoms` (alias di `components.json`).
