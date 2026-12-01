@@ -48,6 +48,7 @@ export class GetClient {
       })),
       viewAllProjects: visibility.scope === "all",
       canManage: ctx.can("client.manage"),
+      canManageProjects: ctx.can("project.manage"),
     };
   }
 }

@@ -222,6 +222,34 @@ describe("activitySummary", () => {
     ).toBe('Sari mengaktifkan lagi anggota "Budi"');
   });
 
+  it("arsip dan anggota project", () => {
+    const project = {
+      actorName: "Sari",
+      entityType: "project" as const,
+      entityLabel: "Website Toko",
+    };
+    expect(activitySummary({ ...project, action: "archived" })).toBe(
+      'Sari mengarsipkan project "Website Toko"',
+    );
+    expect(activitySummary({ ...project, action: "activated" })).toBe(
+      'Sari mengaktifkan lagi project "Website Toko"',
+    );
+    expect(
+      activitySummary({
+        ...project,
+        action: "member_added",
+        changes: { member: { before: null, after: "Budi" } },
+      }),
+    ).toBe('Sari menambahkan Budi ke project "Website Toko"');
+    expect(
+      activitySummary({
+        ...project,
+        action: "member_removed",
+        changes: { member: { before: "Budi", after: null } },
+      }),
+    ).toBe('Sari mengeluarkan Budi dari project "Website Toko"');
+  });
+
   it("tanpa pelaku ditulis sebagai Sistem", () => {
     expect(
       activitySummary({

@@ -211,7 +211,7 @@ describe.skipIf(!url)(
           user: { id: memberUserId, name: "Member Test", email: "" },
           session: { id: "session", expiresAt: new Date() },
         };
-        const list = new ListProjects(projects);
+        const list = new ListProjects(projects, clients);
         const before = await list.execute((await resolve.execute(memberUser))!);
         expect(before.projects.map((p) => p.name)).toEqual([
           "Aplikasi Kasir",

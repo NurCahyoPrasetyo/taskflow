@@ -3,8 +3,8 @@ import { seedMemberWithProjects } from "./db";
 import { AFTER_SAVE, createWorkspaceAndSkip, registerUser } from "./helpers";
 
 // Butuh database dev (DATABASE_URL di .env.local). Anggota dan anggota project diisi langsung
-// ke database karena UI anggota project (T-11) belum ada; alur undangan diuji di
-// members.spec.ts. Semua data dihapus di global-teardown.ts.
+// ke database agar test fokus ke role; alur undangan diuji di members.spec.ts dan UI anggota
+// project di projects.spec.ts. Semua data dihapus di global-teardown.ts.
 
 test("matikan Lihat semua project untuk Member: Member hanya melihat project tempat ia ditugaskan", async ({
   page,
@@ -29,7 +29,7 @@ test("matikan Lihat semua project untuk Member: Member hanya melihat project tem
     assignedProject: "Website Toko",
   });
 
-  const projectList = memberPage.getByRole("list", { name: "Daftar project" });
+  const projectList = memberPage.getByRole("table", { name: "Daftar project" });
 
   // Bawaan: Member melihat semua project.
   await memberPage.goto("/projects");
@@ -87,7 +87,7 @@ test("matikan Lihat semua project untuk Member: Member hanya melihat project tem
   await page.goto("/projects");
   await expect(
     page
-      .getByRole("list", { name: "Daftar project" })
+      .getByRole("table", { name: "Daftar project" })
       .getByText("Aplikasi Kasir"),
   ).toBeVisible();
   await page.goto("/activity");

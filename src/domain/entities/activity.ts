@@ -26,6 +26,9 @@ export const ACTIVITY_ACTIONS = [
   "joined",
   "deactivated",
   "activated",
+  "archived",
+  "member_added",
+  "member_removed",
 ] as const;
 
 export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
@@ -229,6 +232,20 @@ export function activitySummary({
       return `${actor} menonaktifkan ${noun} ${label}`;
     case "activated":
       return `${actor} mengaktifkan lagi ${noun} ${label}`;
+    case "archived":
+      return `${actor} mengarsipkan ${noun} ${label}`;
+    case "member_added": {
+      const member = changes?.member?.after;
+      return member
+        ? `${actor} menambahkan ${String(member)} ke ${noun} ${label}`
+        : `${actor} menambahkan anggota ke ${noun} ${label}`;
+    }
+    case "member_removed": {
+      const member = changes?.member?.before;
+      return member
+        ? `${actor} mengeluarkan ${String(member)} dari ${noun} ${label}`
+        : `${actor} mengeluarkan anggota dari ${noun} ${label}`;
+    }
   }
 }
 

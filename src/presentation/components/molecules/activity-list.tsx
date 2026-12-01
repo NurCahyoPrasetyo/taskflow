@@ -1,4 +1,5 @@
 import {
+  Archive,
   ArrowRightLeft,
   LogIn,
   LogOut,
@@ -7,6 +8,7 @@ import {
   RotateCcw,
   Trash2,
   UserCheck,
+  UserMinus,
   UserPlus,
   UserX,
   XCircle,
@@ -28,6 +30,9 @@ const ACTION_ICONS: Record<ActivityAction, LucideIcon> = {
   joined: UserPlus,
   deactivated: UserX,
   activated: UserCheck,
+  archived: Archive,
+  member_added: UserPlus,
+  member_removed: UserMinus,
 };
 
 const TIME_ZONE = "Asia/Jakarta";

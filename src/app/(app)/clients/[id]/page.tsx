@@ -7,8 +7,9 @@ import type { ClientPageDto } from "@/application/dto/client";
 import { NotFoundError } from "@/domain/errors/domain-error";
 import { getClient, getEntityHistory } from "@/lib/container";
 import { getRequestContext } from "@/lib/request-context";
-import { CLIENTS_PATH } from "@/lib/routes";
+import { CLIENTS_PATH, projectPath } from "@/lib/routes";
 import { Badge } from "@/presentation/components/atoms/badge";
+import { Button } from "@/presentation/components/atoms/button";
 import { Spinner } from "@/presentation/components/atoms/spinner";
 import {
   Tabs,
@@ -18,12 +19,12 @@ import {
 } from "@/presentation/components/atoms/tabs";
 import { ClientCodeBadge } from "@/presentation/components/molecules/client-code-badge";
 import { EmptyState } from "@/presentation/components/molecules/empty-state";
+import { ProjectStatusBadge } from "@/presentation/components/molecules/project-status-badge";
 import { ClientActions } from "@/presentation/components/organisms/client-actions";
 import { HistoryTab } from "@/presentation/components/organisms/history-tab";
+import { ProjectFormSheet } from "@/presentation/components/organisms/project-form-sheet";
 
 export const metadata: Metadata = { title: "Client · TaskFlow" };
-
-const PROJECT_STATUS_LABELS = { active: "Aktif", archived: "Diarsipkan" };
 
 function Info({ label, value }: { label: string; value: string | null }) {
   return (
@@ -35,11 +36,30 @@ function Info({ label, value }: { label: string; value: string | null }) {
 }
 
 function ProjectList({
+  client,
   projects,
   viewAllProjects,
-}: Pick<ClientPageDto, "projects" | "viewAllProjects">) {
+  canManageProjects,
+}: Pick<
+  ClientPageDto,
+  "client" | "projects" | "viewAllProjects" | "canManageProjects"
+>) {
+  // Project baru hanya untuk client aktif, sama seperti pilihan client di halaman Project.
+  const addButton =
+    canManageProjects && client.isActive ? (
+      <ProjectFormSheet
+        clientOptions={[client]}
+        defaultClientId={client.id}
+        trigger={
+          <Button variant="outline" className="self-start">
+            Tambah project
+          </Button>
+        }
+      />
+    ) : null;
   return (
     <div className="flex flex-col gap-3">
+      {addButton}
       {viewAllProjects ? null : (
         <p className="text-sm text-muted-foreground">
           Kamu melihat project tempat kamu ditambahkan sebagai anggota.
@@ -52,12 +72,13 @@ function ProjectList({
               key={project.id}
               className="flex items-center justify-between gap-2 rounded-xl border px-4 py-3"
             >
-              <span className="font-medium">{project.name}</span>
-              <Badge
-                variant={project.status === "active" ? "secondary" : "outline"}
+              <Link
+                href={projectPath(project.slug)}
+                className="font-medium underline-offset-4 hover:underline"
               >
-                {PROJECT_STATUS_LABELS[project.status]}
-              </Badge>
+                {project.name}
+              </Link>
+              <ProjectStatusBadge status={project.status} />
             </li>
           ))}
         </ul>
@@ -92,7 +113,8 @@ async function ClientDetail({
     if (error instanceof NotFoundError) notFound();
     throw error;
   }
-  const { client, projects, viewAllProjects, canManage } = page;
+  const { client, projects, viewAllProjects, canManage, canManageProjects } =
+    page;
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6 md:px-8 md:py-8">
@@ -134,7 +156,12 @@ async function ClientDetail({
           <TabsTrigger value="riwayat">Riwayat</TabsTrigger>
         </TabsList>
         <TabsContent value="project" className="pt-2">
-          <ProjectList projects={projects} viewAllProjects={viewAllProjects} />
+          <ProjectList
+            client={client}
+            projects={projects}
+            viewAllProjects={viewAllProjects}
+            canManageProjects={canManageProjects}
+          />
         </TabsContent>
         <TabsContent value="riwayat" className="pt-2">
           <Suspense fallback={<Spinner />}>

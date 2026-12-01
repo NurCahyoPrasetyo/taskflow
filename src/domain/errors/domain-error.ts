@@ -33,6 +33,13 @@ export class ConflictError extends DomainError {
   }
 }
 
+/** Alias project sudah dipakai project lain di workspace (termasuk project yang dihapus). */
+export class ProjectAliasTakenError extends ConflictError {
+  constructor(readonly alias: string) {
+    super("project", "alias");
+  }
+}
+
 /** Aksi yang tidak berlaku untuk role bawaan. */
 export type ProtectedRoleAction = "change_permissions" | "rename" | "delete";
 

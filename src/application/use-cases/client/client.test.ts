@@ -377,9 +377,10 @@ describe("GetClient", () => {
     expect(result.viewAllProjects).toBe(false);
     expect(result.canManage).toBe(false);
     // Halaman Project memakai aturan yang sama.
-    const projects = await new ListProjects(store.projectRepository).execute(
-      fresh,
-    );
+    const projects = await new ListProjects(
+      store.projectRepository,
+      store.clientRepository,
+    ).execute(fresh);
     expect(projects.projects.map((p) => p.name)).toEqual(["Website"]);
   });
 

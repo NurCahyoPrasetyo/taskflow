@@ -17,6 +17,33 @@ export type WhatsNewEntry = {
 // Entri terbaru di atas. Aturan isi: docs/03-guides/conventions.md#whats-new-untuk-pengguna
 export const whatsNew: WhatsNewEntry[] = [
   {
+    version: "0.11.0",
+    date: "2026-12-01",
+    title: "Project untuk setiap client",
+    items: [
+      {
+        type: "baru",
+        text: "Buat project dari menu Project atau langsung dari halaman client, lengkap dengan deskripsi, warna, dan link repo, stage, serta production.",
+      },
+      {
+        type: "baru",
+        text: 'Beri project nama lain, misal "Boos" atau "BOSS", supaya sebutan lama tetap dikenali. Nama lain tidak bisa dipakai dua project.',
+      },
+      {
+        type: "baru",
+        text: "Setiap project punya halaman sendiri berisi info project, anggota, dan riwayat perubahannya.",
+      },
+      {
+        type: "baru",
+        text: "Tambahkan anggota ke project agar mereka bisa membukanya walaupun tidak boleh melihat semua project.",
+      },
+      {
+        type: "peningkatan",
+        text: "Project yang sudah selesai bisa diarsipkan, dan hapus project bisa diurungkan.",
+      },
+    ],
+  },
+  {
     version: "0.10.0",
     date: "2026-12-01",
     title: "Data client dalam satu tempat",

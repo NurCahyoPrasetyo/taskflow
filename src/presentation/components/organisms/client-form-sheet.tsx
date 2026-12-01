@@ -3,7 +3,6 @@
 import { useActionState, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import type { ClientDetailDto } from "@/application/dto/client";
-import { CLIENT_COLORS } from "@/domain/entities/client";
 import { saveClientAction, type ClientFormState } from "../../actions/client";
 import { Button } from "../atoms/button";
 import { Label } from "../atoms/label";
@@ -16,10 +15,7 @@ import {
   SheetTrigger,
 } from "../atoms/sheet";
 import { Textarea } from "../atoms/textarea";
-import {
-  CLIENT_COLOR_LABELS,
-  ClientColorDot,
-} from "../molecules/client-code-badge";
+import { ColorPicker } from "../molecules/color-picker";
 import { FormAlert } from "../molecules/form-alert";
 import { FormField } from "../molecules/form-field";
 
@@ -91,9 +87,6 @@ function ClientForm({
   const value = (field: keyof NonNullable<ClientFormState["values"]>) =>
     state.values?.[field] ?? (client ? (client[field] ?? "") : "");
   const errors = state.fieldErrors ?? {};
-  const color = value("color").toLowerCase();
-  const colorOptions: string[] = [...CLIENT_COLORS];
-  if (color && !colorOptions.includes(color)) colorOptions.push(color);
 
   return (
     <form
@@ -154,32 +147,11 @@ function ClientForm({
         defaultValue={value("phone")}
         error={errors.phone}
       />
-      <fieldset
-        className="flex flex-col gap-2"
-        aria-describedby={errors.color ? "client-color-error" : undefined}
-      >
-        <legend className="mb-2 text-sm font-medium">Warna</legend>
-        <div className="flex flex-wrap gap-2">
-          <ColorOption value="" label="Tanpa warna" defaultColor={color} />
-          {colorOptions.map((option) => (
-            <ColorOption
-              key={option}
-              value={option}
-              label={
-                CLIENT_COLOR_LABELS[
-                  option as keyof typeof CLIENT_COLOR_LABELS
-                ] ?? "Warna lain"
-              }
-              defaultColor={color}
-            />
-          ))}
-        </div>
-        {errors.color ? (
-          <p id="client-color-error" className="text-sm text-destructive">
-            {errors.color}
-          </p>
-        ) : null}
-      </fieldset>
+      <ColorPicker
+        idPrefix="client"
+        defaultValue={value("color")}
+        error={errors.color}
+      />
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="client-notes">Catatan</Label>
         <Textarea
@@ -204,29 +176,5 @@ function ClientForm({
             : "Tambah client"}
       </Button>
     </form>
-  );
-}
-
-function ColorOption({
-  value,
-  label,
-  defaultColor,
-}: {
-  value: string;
-  label: string;
-  defaultColor: string;
-}) {
-  return (
-    <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-sm has-checked:border-ring has-checked:ring-2 has-checked:ring-ring/50 has-focus-visible:ring-3 has-focus-visible:ring-ring">
-      <input
-        type="radio"
-        name="color"
-        value={value}
-        defaultChecked={value === defaultColor}
-        className="sr-only"
-      />
-      <ClientColorDot color={value || null} />
-      {label}
-    </label>
   );
 }

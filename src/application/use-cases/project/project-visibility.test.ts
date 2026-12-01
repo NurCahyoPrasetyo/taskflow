@@ -34,9 +34,10 @@ describe("ListProjects", () => {
     const { store, owner } = setup();
     const member = store.addMember(owner.workspaceId, "member", "Member");
 
-    const result = await new ListProjects(store.projectRepository).execute(
-      member,
-    );
+    const result = await new ListProjects(
+      store.projectRepository,
+      store.clientRepository,
+    ).execute(member);
 
     expect(result.viewAll).toBe(true);
     expect(names(result)).toEqual(["Aplikasi Kasir", "Website Toko"]);
@@ -47,7 +48,10 @@ describe("ListProjects", () => {
     const { store, owner, turnOffViewAll } = setup();
     turnOffViewAll();
     const member = store.addMember(owner.workspaceId, "member", "Member");
-    const list = new ListProjects(store.projectRepository);
+    const list = new ListProjects(
+      store.projectRepository,
+      store.clientRepository,
+    );
 
     const result = await list.execute(member);
 
@@ -63,9 +67,10 @@ describe("ListProjects", () => {
   it("project workspace lain tidak ikut", async () => {
     const { store } = setup();
     const other = store.addWorkspace("lain", "Owner");
-    const result = await new ListProjects(store.projectRepository).execute(
-      other,
-    );
+    const result = await new ListProjects(
+      store.projectRepository,
+      store.clientRepository,
+    ).execute(other);
     expect(result.projects).toEqual([]);
   });
 });

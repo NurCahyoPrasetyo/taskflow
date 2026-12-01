@@ -23,6 +23,7 @@ import type {
 import type { Database } from "../db/client";
 import { executor } from "../db/drizzle-transaction-runner";
 import { client, project } from "../db/schema";
+import { likePattern } from "./like-pattern";
 
 const columns = {
   id: client.id,
@@ -36,11 +37,6 @@ const columns = {
   notes: client.notes,
   isActive: client.isActive,
 };
-
-/** `%`, `_`, dan `\` di kata kunci dicari apa adanya, bukan sebagai pola LIKE. */
-function likePattern(search: string): string {
-  return `%${search.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
-}
 
 export class DrizzleClientRepository implements ClientRepository {
   constructor(private readonly db: Database) {}

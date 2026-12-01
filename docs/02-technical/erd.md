@@ -178,7 +178,7 @@ erDiagram
         text actor_id FK "null bila sistem"
         text entity_type "workspace | client | project | task | user | role | member | invitation"
         text entity_id
-        text action "created | updated | deleted | restored | status_changed | logged_in | logged_out | revoked | joined | deactivated | activated"
+        text action "created | updated | deleted | restored | status_changed | logged_in | logged_out | revoked | joined | deactivated | activated | archived | member_added | member_removed"
         text summary "kalimat siap tampil"
         jsonb changes "field: before, after"
         jsonb metadata "ip, userAgent"
@@ -228,6 +228,7 @@ Skema di kode: `src/infrastructure/db/schema.ts`; migrasi: `src/infrastructure/d
 | Anggota nonaktif | `member.status = inactive`: baris tetap (riwayat dan tugas utuh) tetapi tidak dihitung sebagai keanggotaan aktif; menerima undangan baru mengaktifkan baris yang sama. Minimal satu anggota aktif ber-role Owner bawaan per workspace dijaga aplikasi |
 | Hapus role | Hanya role custom (`is_system = false`) yang tidak dipakai `member` maupun `invitation` berstatus `pending`; undangan lama yang menunjuk role itu ikut dihapus aplikasi karena FK `invitation.role_id` menahan penghapusan |
 | Visibilitas project | Tanpa `project.view_all`, query project/task hanya mengambil project yang punya baris `project_member` untuk user tersebut |
+| Alias project | Disimpan huruf kecil dengan spasi dirapikan (`normalizeProjectAlias`), jadi unik per workspace tanpa beda huruf besar/kecil. Baris alias project yang di-soft delete tetap ada (alias tetap miliknya sampai dipulihkan); mengubah alias mengganti semua baris alias project tersebut |
 | Urutan board | `position` bertipe `double precision` agar drag & drop cukup mengubah satu baris |
 | Log aktivitas | Hanya insert, tidak pernah di-update/dihapus oleh aplikasi. `changes` hanya menyimpan field yang berubah (null bila tidak ada), tanpa field sensitif. Nilai `entity_type`/`action` tidak diberi CHECK constraint agar task berikutnya bisa menambah jenis tanpa migrasi; nilai sah ada di `src/domain/entities/activity.ts`. Masuk/keluar dicatat dengan `entity_type = user` |
 | Laporan harian | Diambil dari `activity_log` dengan `action = 'status_changed'` dan `entity_type = 'task'` |

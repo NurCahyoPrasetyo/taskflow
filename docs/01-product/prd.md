@@ -178,7 +178,7 @@ MVP fokus pada tiga hal: input cepat, status yang terbawa otomatis, dan laporan 
 | Fitur | Fase | Mirip dengan | Alasan |
 | --- | --- | --- | --- |
 | Master data Client: tambah, ubah, nonaktifkan, hapus (bisa diurungkan; ditolak bila masih ada project aktif), cari | MVP | — | Dasar rekap per klien |
-| CRUD Project (+ alias, arsip) | MVP | Asana Projects | Dasar pengelompokan |
+| CRUD Project (+ alias unik per workspace tanpa beda huruf besar/kecil, arsip, hapus yang bisa diurungkan, anggota project) | MVP | Asana Projects | Dasar pengelompokan |
 | Role management: undang user, role bawaan + permission yang bisa diatur (tabel centang), tambahkan anggota ke project | MVP | Asana / Jira | Akses bisa diatur tanpa ubah kode |
 | Kalender bulanan/mingguan: task tampil di due date, klik tanggal untuk tambah task | MVP | Asana Calendar | Melihat beban kerja dan tenggat |
 | CRUD Task, subtask/checklist, prioritas P0–P4, label, due date | MVP | Trello card | Inti aplikasi |
@@ -239,7 +239,7 @@ Pending di list.txt dipecah dua: Todo (belum mulai) dan Blocked (menunggu sesuat
 5. **Kalender**: tampilan bulan/minggu, task tampil di due date dengan warna klien; klik tanggal untuk tambah task.
 6. **Laporan harian**: pilih tanggal → pratinjau format Done / On Progress / Pending → tombol Copy.
 7. **Master data Client**: tabel klien dengan pencarian dan filter aktif/nonaktif, tambah/ubah di panel samping; detail klien berisi daftar project dan tab Riwayat.
-8. **Settings**: anggota & role (undang, ubah Admin/Member), project + alias, label, import list.txt.
+8. **Settings**: anggota & role (undang, ubah Admin/Member), label, import list.txt. Project, alias, dan anggota project diatur di halaman Project (panel samping + tab Anggota).
 
 ## Prinsip desain (mudah untuk pengguna awam)
 

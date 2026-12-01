@@ -9,9 +9,16 @@ export const APP_HOME_PATH = "/today";
 export const MEMBERS_PATH = "/settings/members";
 export const CLIENTS_PATH = "/clients";
 
+export const PROJECTS_PATH = "/projects";
+
 /** Halaman detail satu client. */
 export function clientPath(id: string): string {
   return `${CLIENTS_PATH}/${encodeURIComponent(id)}`;
+}
+
+/** Halaman satu project, lewat alamatnya (slug). */
+export function projectPath(slug: string): string {
+  return `${PROJECTS_PATH}/${encodeURIComponent(slug)}`;
 }
 
 const INVITE_PREFIX = "/invite/";

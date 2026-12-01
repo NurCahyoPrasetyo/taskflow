@@ -3,9 +3,9 @@ import { createDatabase } from "../../src/infrastructure/db/client";
 import { loadLocalEnv } from "../../src/infrastructure/db/load-local-env";
 import * as schema from "../../src/infrastructure/db/schema";
 
-// Isi/ubah data langsung ke database dev untuk alur yang UI-nya belum ada (anggota project
-// di T-11) atau yang butuh waktu berlalu (undangan kedaluwarsa). Semua data ikut terhapus di
-// global-teardown.ts karena berada di workspace milik user e2e.
+// Isi/ubah data langsung ke database dev untuk menyiapkan keadaan awal yang panjang lewat UI
+// (anggota kedua, project) atau yang butuh waktu berlalu (undangan kedaluwarsa). Semua data
+// ikut terhapus di global-teardown.ts karena berada di workspace milik user e2e.
 
 /** Jalankan `work` dengan koneksi database dev sementara. */
 export async function withE2eDb<T>(
@@ -35,20 +35,23 @@ const userIdOf = async (
 };
 
 /**
- * Workspace milik `ownerEmail` diberi satu client dan project bernama `projectNames`, lalu
- * `memberEmail` dijadikan anggota dengan role Member dan ditambahkan ke project
- * `assignedProject`.
+ * Workspace milik `ownerEmail` diberi satu client dan project bernama `projectNames`
+ * (alamat `project-e2e-1`, `project-e2e-2`, ...), lalu `memberEmail` dijadikan anggota dengan
+ * role Member dan, bila diisi, ditambahkan ke project `assignedProject`. `memberViewAll: false`
+ * mematikan "Lihat semua project" di role Member.
  */
 export async function seedMemberWithProjects({
   ownerEmail,
   memberEmail,
   projectNames,
   assignedProject,
+  memberViewAll = true,
 }: {
   ownerEmail: string;
   memberEmail: string;
   projectNames: string[];
-  assignedProject: string;
+  assignedProject?: string;
+  memberViewAll?: boolean;
 }) {
   await withE2eDb(async (db) => {
     const ownerId = await userIdOf(db, ownerEmail);
@@ -95,10 +98,18 @@ export async function seedMemberWithProjects({
       userId: memberId,
       roleId: memberRole!.id,
     });
-    await db.insert(schema.projectMember).values({
-      projectId: projects.find((p) => p.name === assignedProject)!.id,
-      userId: memberId,
-    });
+    if (assignedProject) {
+      await db.insert(schema.projectMember).values({
+        projectId: projects.find((p) => p.name === assignedProject)!.id,
+        userId: memberId,
+      });
+    }
+    if (!memberViewAll) {
+      await db
+        .update(schema.role)
+        .set({ permissions: ["task.create", "task.update"] })
+        .where(eq(schema.role.id, memberRole!.id));
+    }
   });
 }
 

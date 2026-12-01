@@ -4,6 +4,27 @@ Semua perubahan penting dicatat di file ini. Format mengikuti [Keep a Changelog]
 
 ## [Belum dirilis]
 
+## [0.11.0] - 2026-12-01
+
+### Ditambahkan
+
+- Halaman Project (`/projects`): tabel nama, client, dan status; cari nama/alamat/alias dan filter Aktif/Diarsipkan/Semua lewat URL (bawaan: aktif); tambah project di panel samping `ProjectFormSheet` (T-11).
+- Halaman project `/projects/[slug]`: header (warna, status, client, deskripsi, alias, link repo/stage/production), tab Daftar tugas dan Board (isi menyusul di T-15/T-16), tab Anggota, dan tab Riwayat; tombol Ubah, Arsipkan/Aktifkan lagi, dan Hapus dengan toast Urungkan (T-11).
+- Alias project: `normalizeProjectAlias`/`parseProjectAliases`, unik per workspace tanpa beda huruf besar/kecil, `ProjectAliasTakenError`; alias project yang dihapus tetap miliknya (T-11).
+- Anggota project: `AddProjectMember`/`RemoveProjectMember` (permission `project.manage`), dipakai role tanpa `project.view_all` (T-11).
+- Use case `UpdateProject`, `SetProjectStatus`, `DeleteProject` (soft delete), `RestoreProject`, `GetProject`; aksi log baru `archived`, `member_added`, `member_removed` beserta kalimatnya (T-11).
+- Tombol Tambah project di detail client (client sudah terpilih), dan nama project di sana menjadi tautan ke halaman project (T-11).
+- Molecules `ColorPicker`, `ProjectStatusBadge`, `ProjectFilters`; organisms `ProjectTable`, `ProjectActions`, `ProjectMembers` (T-11).
+- Test unit alias dan use case project, test integrasi `DrizzleProjectRepository` (alias unik, cari lewat alias, arsip, hapus/pulihkan, anggota project), dan e2e buat project dari client → ubah alamat → arsipkan serta tambah/keluarkan anggota project (T-11).
+
+### Diubah
+
+- `CreateProject` menerima alamat, deskripsi, warna, link, dan alias; log project baru mencatat semua isian (T-11).
+- `ProjectRepository` diperluas (`findBySlug`, `findDeletedById`, `update`, `softDelete`, `restore`, alias, anggota) dan `list` menerima filter `status`/`search`; `ListProjects` kini butuh `ClientRepository` untuk pilihan client (T-11).
+- Pilihan client saat membuat project hanya client aktif (T-11).
+- Skema `optionalText`/`optionalColor` dipindah ke `application/dto/form-fields.ts`, pola `ILIKE` ke `infrastructure/repositories/like-pattern.ts`, dan pilihan warna form client memakai `ColorPicker` (T-11).
+- E2E `roles.spec.ts` membaca tabel "Daftar project"; `seedMemberWithProjects` bisa tanpa project yang ditugaskan dan bisa mematikan "Lihat semua project" untuk Member (T-11).
+
 ## [0.10.0] - 2026-12-01
 
 ### Ditambahkan

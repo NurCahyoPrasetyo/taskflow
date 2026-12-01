@@ -27,4 +27,7 @@ export const ACTIVITY_ACTION_LABELS: Record<ActivityAction, string> = {
   joined: "Bergabung",
   deactivated: "Dinonaktifkan",
   activated: "Diaktifkan lagi",
+  archived: "Diarsipkan",
+  member_added: "Anggota project ditambahkan",
+  member_removed: "Anggota project dikeluarkan",
 };

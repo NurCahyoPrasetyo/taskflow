@@ -14,7 +14,11 @@ import type {
   MemberDetails,
   Membership,
 } from "@/domain/entities/member";
-import type { Project, ProjectVisibility } from "@/domain/entities/project";
+import type {
+  Project,
+  ProjectListItem,
+  ProjectVisibility,
+} from "@/domain/entities/project";
 import {
   isOwnerRole,
   sameRoleName,
@@ -88,6 +92,17 @@ function toClient(stored: StoredClient): Client {
   return client as Client;
 }
 
+export type StoredProject = Project & { deletedAt?: Date | null };
+
+function toProject(stored: StoredProject): Project {
+  const project: Partial<StoredProject> & { createdBy?: string } = {
+    ...stored,
+  };
+  delete project.deletedAt;
+  delete project.createdBy;
+  return project as Project;
+}
+
 function withoutHash(stored: StoredInvitation): Invitation {
   const invitation: Partial<StoredInvitation> = { ...stored };
   delete invitation.tokenHash;
@@ -101,7 +116,11 @@ export class InMemoryStore {
   members: Member[] = [];
   /** Client beserta penanda soft delete (`deletedAt`). */
   clients: StoredClient[] = [];
-  projects: Project[] = [];
+  /** Project beserta penanda soft delete (`deletedAt`). */
+  projects: StoredProject[] = [];
+  /** Alias project (`project_alias`), sudah dinormalkan. */
+  projectAliases: { workspaceId: string; projectId: string; alias: string }[] =
+    [];
   /** Pasangan project member (`project_member`). */
   projectMembers: { projectId: string; userId: string }[] = [];
   invitations: StoredInvitation[] = [];
@@ -538,42 +557,175 @@ export class InMemoryStore {
 
   private activeProjectsOf(clientId: string) {
     return this.projects.filter(
-      (p) => p.clientId === clientId && p.status === "active",
+      (p) => p.clientId === clientId && p.status === "active" && !p.deletedAt,
     ).length;
   }
 
   readonly projectRepository: ProjectRepository = {
     create: async (input) => {
       this.scope(input.workspaceId);
-      const project: Project = {
+      const project: StoredProject = {
+        description: null,
+        color: null,
+        repoUrl: null,
+        stageUrl: null,
+        prodUrl: null,
         ...input,
         id: this.nextId(),
         status: "active",
+        deletedAt: null,
       };
       this.projects.push(project);
-      return project;
+      return toProject(project);
     },
-    findById: async (workspaceId, id, visibility) =>
-      this.visibleProjects(workspaceId, visibility).find((p) => p.id === id) ??
-      null,
-    list: async (workspaceId, visibility, filter = {}) =>
-      this.visibleProjects(workspaceId, visibility)
-        .filter((p) => !filter.clientId || p.clientId === filter.clientId)
-        .map((p) => ({
-          ...p,
-          clientName: this.clients.find((c) => c.id === p.clientId)?.name ?? "",
-        }))
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    isSlugTaken: async (workspaceId, slug) =>
+    findById: async (workspaceId, id, visibility) => {
+      const project = this.visibleProjects(workspaceId, visibility).find(
+        (p) => p.id === id,
+      );
+      return project ? toProject(project) : null;
+    },
+    findBySlug: async (workspaceId, slug, visibility) => {
+      const project = this.visibleProjects(workspaceId, visibility).find(
+        (p) => p.slug === slug,
+      );
+      return project ? this.projectListItem(project) : null;
+    },
+    findDeletedById: async (workspaceId, id, visibility) => {
+      const project = this.visibleProjects(workspaceId, visibility, true).find(
+        (p) => p.id === id,
+      );
+      return project ? toProject(project) : null;
+    },
+    list: async (workspaceId, visibility, filter = {}) => {
+      const keyword = filter.search?.trim().toLowerCase();
+      return this.visibleProjects(workspaceId, visibility)
+        .filter(
+          (p) =>
+            (!filter.clientId || p.clientId === filter.clientId) &&
+            (!filter.status || p.status === filter.status) &&
+            (!keyword ||
+              [p.name, p.slug, ...this.aliasesOf(p.id)].some((value) =>
+                value.toLowerCase().includes(keyword),
+              )),
+        )
+        .map((p) => this.projectListItem(p))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    },
+    isSlugTaken: async (workspaceId, slug, exceptId) =>
       this.projects.some(
-        (p) => p.workspaceId === this.scope(workspaceId) && p.slug === slug,
+        (p) =>
+          p.workspaceId === this.scope(workspaceId) &&
+          p.slug === slug &&
+          p.id !== exceptId,
       ),
+    update: async (workspaceId, id, changes) => {
+      const project = this.projects.find(
+        (p) => p.workspaceId === this.scope(workspaceId) && p.id === id,
+      );
+      if (project) Object.assign(project, changes);
+    },
+    softDelete: async (workspaceId, id) => {
+      const project = this.projects.find(
+        (p) => p.workspaceId === this.scope(workspaceId) && p.id === id,
+      );
+      if (project) project.deletedAt = this.now();
+    },
+    restore: async (workspaceId, id) => {
+      const project = this.projects.find(
+        (p) => p.workspaceId === this.scope(workspaceId) && p.id === id,
+      );
+      if (project) project.deletedAt = null;
+    },
+    listAliases: async (workspaceId, projectId) => {
+      this.scope(workspaceId);
+      return this.aliasesOf(projectId);
+    },
+    findTakenAliases: async (workspaceId, aliases, exceptProjectId) =>
+      this.projectAliases
+        .filter(
+          (a) =>
+            a.workspaceId === this.scope(workspaceId) &&
+            a.projectId !== exceptProjectId &&
+            aliases.includes(a.alias),
+        )
+        .map((a) => a.alias),
+    replaceAliases: async (workspaceId, projectId, aliases) => {
+      this.scope(workspaceId);
+      this.projectAliases = this.projectAliases.filter(
+        (a) => a.projectId !== projectId,
+      );
+      for (const alias of aliases) {
+        // Sama seperti index unik (workspace_id, alias) di database.
+        if (
+          this.projectAliases.some(
+            (a) => a.workspaceId === workspaceId && a.alias === alias,
+          )
+        ) {
+          throw new Error(`duplicate alias ${alias}`);
+        }
+        this.projectAliases.push({ workspaceId, projectId, alias });
+      }
+    },
+    listMembers: async (workspaceId, projectId) => {
+      this.scope(workspaceId);
+      return this.projectMembers
+        .filter((pm) => pm.projectId === projectId)
+        .map((pm) => ({
+          userId: pm.userId,
+          name: this.nameOf(pm.userId),
+          email: this.emailOf(pm.userId),
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+    },
+    addMember: async (workspaceId, projectId, userId) => {
+      this.scope(workspaceId);
+      if (
+        this.projectMembers.some(
+          (pm) => pm.projectId === projectId && pm.userId === userId,
+        )
+      ) {
+        return false;
+      }
+      this.projectMembers.push({ projectId, userId });
+      return true;
+    },
+    removeMember: async (workspaceId, projectId, userId) => {
+      this.scope(workspaceId);
+      const before = this.projectMembers.length;
+      this.projectMembers = this.projectMembers.filter(
+        (pm) => !(pm.projectId === projectId && pm.userId === userId),
+      );
+      return this.projectMembers.length < before;
+    },
   };
 
-  private visibleProjects(workspaceId: string, visibility: ProjectVisibility) {
+  private aliasesOf(projectId: string) {
+    return this.projectAliases
+      .filter((a) => a.projectId === projectId)
+      .map((a) => a.alias)
+      .sort();
+  }
+
+  private projectListItem(project: StoredProject): ProjectListItem {
+    const client = this.clients.find((c) => c.id === project.clientId);
+    return {
+      ...toProject(project),
+      clientName: client?.name ?? "",
+      clientCode: client?.code ?? "",
+      clientColor: client?.color ?? null,
+    };
+  }
+
+  /** Project di workspace yang terlihat oleh user; `deleted` = yang sudah dihapus saja. */
+  private visibleProjects(
+    workspaceId: string,
+    visibility: ProjectVisibility,
+    deleted = false,
+  ) {
     return this.projects.filter(
       (p) =>
         p.workspaceId === this.scope(workspaceId) &&
+        Boolean(p.deletedAt) === deleted &&
         (visibility.scope === "all" ||
           this.projectMembers.some(
             (pm) => pm.projectId === p.id && pm.userId === visibility.userId,
@@ -623,13 +775,19 @@ export class InMemoryStore {
   /** Project langsung ke store (tanpa use case dan log); slug dibuat dari nama. */
   addProject(
     workspaceId: string,
-    input: Pick<Project, "clientId" | "name"> & Partial<Project>,
-  ): Project {
-    const project: Project = {
+    input: Pick<Project, "clientId" | "name"> & Partial<StoredProject>,
+  ): StoredProject {
+    const project: StoredProject = {
       id: this.nextId(),
       workspaceId,
       slug: input.name.toLowerCase().replaceAll(" ", "-"),
+      description: null,
+      color: null,
+      repoUrl: null,
+      stageUrl: null,
+      prodUrl: null,
       status: "active",
+      deletedAt: null,
       ...input,
     };
     this.projects.push(project);

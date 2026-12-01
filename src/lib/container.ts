@@ -18,8 +18,15 @@ import { ListMembers } from "@/application/use-cases/member/list-members";
 import { RevokeInvitation } from "@/application/use-cases/member/revoke-invitation";
 import { SetMemberStatus } from "@/application/use-cases/member/set-member-status";
 import { SetUpFirstProject } from "@/application/use-cases/onboarding/set-up-first-project";
+import { AddProjectMember } from "@/application/use-cases/project/add-project-member";
 import { CreateProject } from "@/application/use-cases/project/create-project";
+import { DeleteProject } from "@/application/use-cases/project/delete-project";
+import { GetProject } from "@/application/use-cases/project/get-project";
 import { ListProjects } from "@/application/use-cases/project/list-projects";
+import { RemoveProjectMember } from "@/application/use-cases/project/remove-project-member";
+import { RestoreProject } from "@/application/use-cases/project/restore-project";
+import { SetProjectStatus } from "@/application/use-cases/project/set-project-status";
+import { UpdateProject } from "@/application/use-cases/project/update-project";
 import { CreateRole } from "@/application/use-cases/role/create-role";
 import { DeleteRole } from "@/application/use-cases/role/delete-role";
 import { ListRoles } from "@/application/use-cases/role/list-roles";
@@ -131,13 +138,51 @@ export function getClient(): GetClient {
   return new GetClient(clients(), projects());
 }
 
-function createProject(): CreateProject {
+export function createProject(): CreateProject {
   return new CreateProject(
     clients(),
     projects(),
     activityLogger(),
     transactions(),
   );
+}
+
+export function updateProject(): UpdateProject {
+  return new UpdateProject(
+    clients(),
+    projects(),
+    activityLogger(),
+    transactions(),
+  );
+}
+
+export function setProjectStatus(): SetProjectStatus {
+  return new SetProjectStatus(projects(), activityLogger(), transactions());
+}
+
+export function deleteProject(): DeleteProject {
+  return new DeleteProject(projects(), activityLogger(), transactions());
+}
+
+export function restoreProject(): RestoreProject {
+  return new RestoreProject(projects(), activityLogger(), transactions());
+}
+
+export function getProject(): GetProject {
+  return new GetProject(projects(), clients(), members());
+}
+
+export function addProjectMember(): AddProjectMember {
+  return new AddProjectMember(
+    projects(),
+    members(),
+    activityLogger(),
+    transactions(),
+  );
+}
+
+export function removeProjectMember(): RemoveProjectMember {
+  return new RemoveProjectMember(projects(), activityLogger(), transactions());
 }
 
 function createTask(): CreateTask {
@@ -162,7 +207,7 @@ export function getEntityHistory(): GetEntityHistory {
 }
 
 export function listProjects(): ListProjects {
-  return new ListProjects(projects());
+  return new ListProjects(projects(), clients());
 }
 
 export function listRoles(): ListRoles {

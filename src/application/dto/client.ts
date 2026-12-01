@@ -4,7 +4,6 @@ import {
   CLIENT_NOTES_MAX_LENGTH,
   CLIENT_PHONE_MAX_LENGTH,
   CLIENT_PIC_NAME_MAX_LENGTH,
-  isClientColor,
   type ClientStatusFilter,
 } from "@/domain/entities/client";
 import type { ProjectStatus } from "@/domain/value-objects/project-status";
@@ -14,6 +13,7 @@ import {
   isClientCode,
   normalizeClientCode,
 } from "@/domain/value-objects/client-code";
+import { optionalColor, optionalText } from "./form-fields";
 
 const CODE_FORMAT_MESSAGE = `Kode berisi ${CLIENT_CODE_MIN_LENGTH}–${CLIENT_CODE_MAX_LENGTH} huruf atau angka tanpa spasi, contoh: NUSA.`;
 
@@ -25,14 +25,6 @@ const nameSchema = z
     CLIENT_NAME_MAX_LENGTH,
     `Nama client maksimal ${CLIENT_NAME_MAX_LENGTH} huruf.`,
   );
-
-/** Teks pilihan: kosong atau tidak diisi disimpan sebagai null. */
-const optionalText = (max: number, message: string) =>
-  z
-    .string()
-    .optional()
-    .transform((value) => value?.trim() || null)
-    .refine((value) => value === null || value.length <= max, message);
 
 const clientDetailFields = {
   picName: optionalText(
@@ -50,14 +42,7 @@ const clientDetailFields = {
     (value) => value === null || /^[0-9+()\-.\s]+$/.test(value),
     "Nomor telepon hanya berisi angka, spasi, +, -, atau tanda kurung.",
   ),
-  color: z
-    .string()
-    .optional()
-    .transform((value) => value?.trim().toLowerCase() || null)
-    .refine(
-      (value) => value === null || isClientColor(value),
-      "Pilih warna dari daftar.",
-    ),
+  color: optionalColor,
   notes: optionalText(
     CLIENT_NOTES_MAX_LENGTH,
     `Catatan maksimal ${CLIENT_NOTES_MAX_LENGTH} huruf.`,
@@ -169,4 +154,6 @@ export type ClientPageDto = {
   /** False: user hanya melihat project tempat ia ditambahkan. */
   viewAllProjects: boolean;
   canManage: boolean;
+  /** Boleh menambah project untuk client ini (`project.manage`). */
+  canManageProjects: boolean;
 };
