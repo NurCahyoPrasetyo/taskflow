@@ -11,6 +11,8 @@ export const ACTIVITY_ENTITY_LABELS: Record<ActivityEntityType, string> = {
   task: "Tugas",
   user: "Akun (masuk/keluar)",
   role: "Role",
+  member: "Anggota",
+  invitation: "Undangan",
 };
 
 export const ACTIVITY_ACTION_LABELS: Record<ActivityAction, string> = {
@@ -21,4 +23,8 @@ export const ACTIVITY_ACTION_LABELS: Record<ActivityAction, string> = {
   status_changed: "Pindah status",
   logged_in: "Masuk",
   logged_out: "Keluar",
+  revoked: "Dibatalkan",
+  joined: "Bergabung",
+  deactivated: "Dinonaktifkan",
+  activated: "Diaktifkan lagi",
 };

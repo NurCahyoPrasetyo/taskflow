@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 import { MIN_PASSWORD_LENGTH } from "@/application/dto/auth";
 import { signUpAction, type AuthFormState } from "../../actions/auth";
 import { Button } from "../atoms/button";
 import { FormField } from "../molecules/form-field";
 
-export function RegisterForm() {
+/** `hiddenFields` (misal `next` dari link undangan) dimuat dalam Suspense sendiri. */
+export function RegisterForm({ hiddenFields }: { hiddenFields?: ReactNode }) {
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
     signUpAction,
     {},
@@ -15,6 +16,7 @@ export function RegisterForm() {
 
   return (
     <form action={formAction} noValidate className="flex flex-col gap-4">
+      {hiddenFields}
       {state.error ? (
         <p
           role="alert"

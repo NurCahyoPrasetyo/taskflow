@@ -1,6 +1,6 @@
 import type { Membership } from "@/domain/entities/member";
 import type { ProjectVisibility } from "@/domain/entities/project";
-import { effectivePermissions } from "@/domain/entities/role";
+import { effectivePermissions, isOwnerRole } from "@/domain/entities/role";
 import { ForbiddenError } from "@/domain/errors/domain-error";
 import type { Permission } from "@/domain/value-objects/permission";
 import type { AuthSession, AuthUser } from "../ports/auth-service";
@@ -20,6 +20,8 @@ export type RequestContext = UserContext & {
   workspaceName: string;
   memberId: string;
   roleId: string;
+  /** Role user adalah Owner bawaan; hanya Owner yang boleh mengatur Owner lain. */
+  isOwner: boolean;
   permissions: readonly Permission[];
   can(permission: Permission): boolean;
   /** Melempar `ForbiddenError` bila role user tidak punya permission ini. */
@@ -30,9 +32,9 @@ export function createRequestContext(
   userContext: UserContext,
   membership: Membership,
 ): RequestContext {
+  const role = { name: membership.roleName, isSystem: membership.roleIsSystem };
   const permissions = effectivePermissions({
-    name: membership.roleName,
-    isSystem: membership.roleIsSystem,
+    ...role,
     permissions: membership.rolePermissions,
   });
   const can = (permission: Permission) => permissions.includes(permission);
@@ -43,6 +45,7 @@ export function createRequestContext(
     workspaceName: membership.workspaceName,
     memberId: membership.memberId,
     roleId: membership.roleId,
+    isOwner: isOwnerRole(role),
     permissions,
     can,
     require(permission) {

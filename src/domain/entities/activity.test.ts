@@ -167,6 +167,61 @@ describe("activitySummary", () => {
     );
   });
 
+  it("undangan dan anggota", () => {
+    const sari = { actorName: "Sari" };
+    expect(
+      activitySummary({
+        ...sari,
+        entityType: "invitation",
+        action: "created",
+        entityLabel: "budi@contoh.id",
+        changes: { role: { before: null, after: "Admin" } },
+      }),
+    ).toBe('Sari mengundang "budi@contoh.id" sebagai Admin');
+    expect(
+      activitySummary({
+        ...sari,
+        entityType: "invitation",
+        action: "revoked",
+        entityLabel: "budi@contoh.id",
+      }),
+    ).toBe('Sari membatalkan undangan "budi@contoh.id"');
+    expect(
+      activitySummary({
+        actorName: "Budi",
+        entityType: "member",
+        action: "joined",
+        entityLabel: "Budi",
+        changes: { role: { before: null, after: "Admin" } },
+      }),
+    ).toBe("Budi bergabung ke workspace sebagai Admin");
+    expect(
+      activitySummary({
+        ...sari,
+        entityType: "member",
+        action: "updated",
+        entityLabel: "Budi",
+        changes: { role: { before: "Admin", after: "Member" } },
+      }),
+    ).toBe('Sari mengubah role "Budi" dari Admin menjadi Member');
+    expect(
+      activitySummary({
+        ...sari,
+        entityType: "member",
+        action: "deactivated",
+        entityLabel: "Budi",
+      }),
+    ).toBe('Sari menonaktifkan anggota "Budi"');
+    expect(
+      activitySummary({
+        ...sari,
+        entityType: "member",
+        action: "activated",
+        entityLabel: "Budi",
+      }),
+    ).toBe('Sari mengaktifkan lagi anggota "Budi"');
+  });
+
   it("tanpa pelaku ditulis sebagai Sistem", () => {
     expect(
       activitySummary({

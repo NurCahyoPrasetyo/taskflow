@@ -163,6 +163,10 @@ Aturan:
 
 - Bila "Lihat semua project" dimatikan, anggota hanya melihat project tempat ia ditambahkan sebagai project member.
 - Owner selalu punya semua permission dan tidak bisa dihapus; minimal satu Owner per workspace.
+- Pengaturan → Anggota: undang lewat email + role menghasilkan link yang disalin admin dan dikirim sendiri (WhatsApp/email; pengiriman email otomatis menyusul). Link berlaku 7 hari, sekali pakai, bisa dibatalkan, dan mengundang ulang email yang sama membatalkan link lama. Yang diundang harus daftar/masuk dengan email yang diundang.
+- Hanya Owner yang bisa mengundang sebagai Owner, menjadikan anggota Owner, atau mengubah/menonaktifkan Owner. Owner aktif terakhir tidak bisa diturunkan atau dinonaktifkan, dan anggota tidak bisa menonaktifkan dirinya sendiri.
+- Anggota yang dinonaktifkan tidak bisa membuka workspace, tetapi tugas dan riwayatnya tetap; ia bisa diaktifkan lagi atau diundang ulang.
+- MVP: satu akun hanya di satu workspace (belum ada pindah workspace), jadi undangan ditolak bila akun sudah aktif di workspace lain.
 - Pengaturan → Role: tabel centang permission per role (Owner terkunci), tambah role sendiri (mulai tanpa akses), ganti nama dan hapus role buatan sendiri. Nama role bawaan (Owner, Admin, Member) tetap dan tidak bisa dihapus; role yang masih dipakai anggota atau undangan tertunda tidak bisa dihapus. Semua anggota bisa melihat tabel; yang mengubah butuh "Kelola anggota & role".
 - Pengecekan permission dilakukan di use case (lapisan application), bukan hanya disembunyikan di UI.
 - Better Auth hanya dipakai untuk akun dan sesi (user, session, account, verification). Workspace, member, role, permission, dan undangan dibuat sendiri agar role dinamis bisa diatur penuh.

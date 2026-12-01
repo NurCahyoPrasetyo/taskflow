@@ -56,6 +56,34 @@ export class RoleInUseError extends DomainError {
   }
 }
 
+/**
+ * Aturan anggota yang dilanggar: hanya Owner yang boleh mengatur Owner, Owner terakhir
+ * tidak boleh hilang, dan anggota tidak bisa menonaktifkan dirinya sendiri.
+ */
+export type MemberRule = "owner_only" | "last_owner" | "self_deactivate";
+
+export class MemberRuleError extends DomainError {
+  constructor(readonly rule: MemberRule) {
+    super(`member rule violated: ${rule}`, "member_rule");
+  }
+}
+
+/** Undangan yang sudah dipakai, dibatalkan, atau kedaluwarsa. */
+export type InvitationUnavailableReason = "accepted" | "revoked" | "expired";
+
+export class InvitationUnavailableError extends DomainError {
+  constructor(readonly reason: InvitationUnavailableReason) {
+    super(`invitation is ${reason}`, "invitation_unavailable");
+  }
+}
+
+/** Undangan dibuka dengan akun yang emailnya berbeda dari email yang diundang. */
+export class InvitationEmailMismatchError extends DomainError {
+  constructor() {
+    super("invitation email does not match", "invitation_email_mismatch");
+  }
+}
+
 export const AUTHENTICATION_FAILURES = [
   "invalid_credentials",
   "email_taken",

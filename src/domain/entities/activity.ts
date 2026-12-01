@@ -8,6 +8,8 @@ export const ACTIVITY_ENTITY_TYPES = [
   "task",
   "user",
   "role",
+  "member",
+  "invitation",
 ] as const;
 
 export type ActivityEntityType = (typeof ACTIVITY_ENTITY_TYPES)[number];
@@ -20,6 +22,10 @@ export const ACTIVITY_ACTIONS = [
   "status_changed",
   "logged_in",
   "logged_out",
+  "revoked",
+  "joined",
+  "deactivated",
+  "activated",
 ] as const;
 
 export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
@@ -127,6 +133,8 @@ const ENTITY_NOUNS: Record<ActivityEntityType, string> = {
   task: "tugas",
   user: "akun",
   role: "role",
+  member: "anggota",
+  invitation: "undangan",
 };
 
 const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
@@ -171,6 +179,12 @@ export function activitySummary({
 
   switch (action) {
     case "created":
+      if (entityType === "invitation") {
+        const role = changes?.role?.after;
+        return role
+          ? `${actor} mengundang ${label} sebagai ${String(role)}`
+          : `${actor} mengundang ${label}`;
+      }
       return entityType === "client"
         ? `${actor} menambahkan ${noun} ${label}`
         : `${actor} membuat ${noun} ${label}`;
@@ -179,6 +193,10 @@ export function activitySummary({
       const name = changes?.name;
       if (fields.length === 1 && name) {
         return `${actor} mengubah nama ${noun} dari ${quote(name.before)} menjadi ${quote(name.after)}`;
+      }
+      const role = changes?.role;
+      if (fields.length === 1 && role) {
+        return `${actor} mengubah role ${label} dari ${String(role.before)} menjadi ${String(role.after)}`;
       }
       if (fields.length === 1 && changes?.permissions) {
         return `${actor} mengubah akses ${noun} ${label}`;
@@ -199,6 +217,18 @@ export function activitySummary({
       return `${actor} masuk`;
     case "logged_out":
       return `${actor} keluar`;
+    case "revoked":
+      return `${actor} membatalkan ${noun} ${label}`;
+    case "joined": {
+      const role = changes?.role?.after;
+      return role
+        ? `${actor} bergabung ke workspace sebagai ${String(role)}`
+        : `${actor} bergabung ke workspace`;
+    }
+    case "deactivated":
+      return `${actor} menonaktifkan ${noun} ${label}`;
+    case "activated":
+      return `${actor} mengaktifkan lagi ${noun} ${label}`;
   }
 }
 

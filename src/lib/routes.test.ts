@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { isPublicPath, loginPathFor, safeRedirectPath } from "./routes";
+import {
+  invitePath,
+  isInvitePath,
+  isPublicPath,
+  loginPathFor,
+  safeRedirectPath,
+} from "./routes";
 
 describe("isPublicPath", () => {
   it.each(["/", "/login", "/register", "/invite/abc"])(
@@ -24,8 +30,14 @@ describe("safeRedirectPath", () => {
     );
   });
 
+  it("menerima halaman undangan agar bisa kembali bergabung setelah masuk", () => {
+    expect(safeRedirectPath("/invite/abc_DEF-123")).toBe("/invite/abc_DEF-123");
+  });
+
   it.each([
     undefined,
+    "/invite/abc/../today",
+    "/invite/",
     "https://jahat.com",
     "//jahat.com",
     "/\\jahat.com",
@@ -40,4 +52,19 @@ it("loginPathFor menyimpan tujuan awal", () => {
   expect(loginPathFor("/projects/web?tab=board")).toBe(
     "/login?next=%2Fprojects%2Fweb%3Ftab%3Dboard",
   );
+});
+
+describe("isInvitePath", () => {
+  it("hanya menerima /invite/<token> yang utuh", () => {
+    expect(isInvitePath(invitePath("abc_DEF-123"))).toBe(true);
+    for (const value of [
+      "/invite/",
+      "/invite/a/b",
+      "/invite/a?x=1",
+      "https://jahat.com/invite/a",
+      null,
+    ]) {
+      expect(isInvitePath(value)).toBe(false);
+    }
+  });
 });

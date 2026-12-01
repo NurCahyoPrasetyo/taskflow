@@ -274,7 +274,7 @@ describe("DeleteRole", () => {
   it("menghapus role custom yang tidak dipakai dan mencatat log", async () => {
     const { store, ctx, create, remove } = setup();
     const role = await create.execute(ctx, { name: "Viewer" });
-    store.invitations.push({ roleId: role.id, status: "accepted" });
+    store.addInvitation(ctx, { roleId: role.id, status: "accepted" });
 
     await remove.execute(ctx, { roleId: role.id });
 
@@ -303,7 +303,7 @@ describe("DeleteRole", () => {
   it("role yang ada di undangan tertunda tidak bisa dihapus", async () => {
     const { store, ctx, create, remove } = setup();
     const role = await create.execute(ctx, { name: "Viewer" });
-    store.invitations.push({ roleId: role.id, status: "pending" });
+    store.addInvitation(ctx, { roleId: role.id });
 
     await expect(
       remove.execute(ctx, { roleId: role.id }),

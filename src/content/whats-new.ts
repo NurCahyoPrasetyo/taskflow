@@ -17,6 +17,29 @@ export type WhatsNewEntry = {
 // Entri terbaru di atas. Aturan isi: docs/03-guides/conventions.md#whats-new-untuk-pengguna
 export const whatsNew: WhatsNewEntry[] = [
   {
+    version: "0.9.0",
+    date: "2026-12-01",
+    title: "Ajak tim ke workspace",
+    items: [
+      {
+        type: "baru",
+        text: "Undang orang lewat Pengaturan → Anggota: isi email, pilih role, lalu salin link-nya dan kirim lewat WhatsApp atau email.",
+      },
+      {
+        type: "baru",
+        text: "Yang diundang cukup membuka link, daftar atau masuk, lalu langsung bergabung dengan role yang kamu pilih.",
+      },
+      {
+        type: "baru",
+        text: "Ubah role anggota, atau nonaktifkan anggota yang sudah tidak ikut. Tugas dan riwayatnya tetap tersimpan.",
+      },
+      {
+        type: "peningkatan",
+        text: "Link undangan berlaku 7 hari dan bisa dibatalkan kapan saja.",
+      },
+    ],
+  },
+  {
     version: "0.8.0",
     date: "2026-12-01",
     title: "Atur akses tiap role",

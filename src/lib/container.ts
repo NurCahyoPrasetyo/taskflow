@@ -4,6 +4,13 @@ import type { AuthService } from "@/application/ports/auth-service";
 import { GetEntityHistory } from "@/application/use-cases/activity/get-entity-history";
 import { ListActivity } from "@/application/use-cases/activity/list-activity";
 import { CreateClient } from "@/application/use-cases/client/create-client";
+import { AcceptInvitation } from "@/application/use-cases/member/accept-invitation";
+import { ChangeMemberRole } from "@/application/use-cases/member/change-member-role";
+import { GetInvitation } from "@/application/use-cases/member/get-invitation";
+import { InviteMember } from "@/application/use-cases/member/invite-member";
+import { ListMembers } from "@/application/use-cases/member/list-members";
+import { RevokeInvitation } from "@/application/use-cases/member/revoke-invitation";
+import { SetMemberStatus } from "@/application/use-cases/member/set-member-status";
 import { SetUpFirstProject } from "@/application/use-cases/onboarding/set-up-first-project";
 import { CreateProject } from "@/application/use-cases/project/create-project";
 import { ListProjects } from "@/application/use-cases/project/list-projects";
@@ -25,9 +32,11 @@ import {
 } from "@/infrastructure/activity/drizzle-activity-logger";
 import { getAuth } from "@/infrastructure/auth/better-auth";
 import { BetterAuthService } from "@/infrastructure/auth/better-auth-service";
+import { CryptoInvitationTokens } from "@/infrastructure/auth/invitation-tokens";
 import { getDb } from "@/infrastructure/db/client";
 import { DrizzleTransactionRunner } from "@/infrastructure/db/drizzle-transaction-runner";
 import { DrizzleClientRepository } from "@/infrastructure/repositories/drizzle-client-repository";
+import { DrizzleInvitationRepository } from "@/infrastructure/repositories/drizzle-invitation-repository";
 import { DrizzleMemberRepository } from "@/infrastructure/repositories/drizzle-member-repository";
 import { DrizzleProjectRepository } from "@/infrastructure/repositories/drizzle-project-repository";
 import { DrizzleRoleRepository } from "@/infrastructure/repositories/drizzle-role-repository";
@@ -52,6 +61,8 @@ const members = () => new DrizzleMemberRepository(getDb());
 const clients = () => new DrizzleClientRepository(getDb());
 const projects = () => new DrizzleProjectRepository(getDb());
 const roles = () => new DrizzleRoleRepository(getDb());
+const invitations = () => new DrizzleInvitationRepository(getDb());
+const invitationTokens = new CryptoInvitationTokens();
 // IP dan user agent request yang sedang berjalan ikut disimpan di metadata log.
 const activityLogger = () =>
   new DrizzleActivityLogger(getDb(), async () =>
@@ -142,4 +153,51 @@ export function updateRolePermissions(): UpdateRolePermissions {
 
 export function deleteRole(): DeleteRole {
   return new DeleteRole(roles(), activityLogger(), transactions());
+}
+
+export function listMembers(): ListMembers {
+  return new ListMembers(members(), invitations(), roles());
+}
+
+export function inviteMember(): InviteMember {
+  return new InviteMember(
+    members(),
+    invitations(),
+    roles(),
+    invitationTokens,
+    activityLogger(),
+    transactions(),
+  );
+}
+
+export function revokeInvitation(): RevokeInvitation {
+  return new RevokeInvitation(invitations(), activityLogger(), transactions());
+}
+
+export function getInvitation(): GetInvitation {
+  return new GetInvitation(invitations(), invitationTokens);
+}
+
+export function acceptInvitation(): AcceptInvitation {
+  return new AcceptInvitation(
+    invitations(),
+    members(),
+    userPreferences(),
+    invitationTokens,
+    activityLogger(),
+    transactions(),
+  );
+}
+
+export function changeMemberRole(): ChangeMemberRole {
+  return new ChangeMemberRole(
+    members(),
+    roles(),
+    activityLogger(),
+    transactions(),
+  );
+}
+
+export function setMemberStatus(): SetMemberStatus {
+  return new SetMemberStatus(members(), activityLogger(), transactions());
 }

@@ -4,9 +4,19 @@ import {
   type ActivityLog,
 } from "@/domain/entities/activity";
 import type { Client } from "@/domain/entities/client";
-import type { Member, Membership } from "@/domain/entities/member";
+import {
+  normalizeEmail,
+  type Invitation,
+  type InvitationDetails,
+} from "@/domain/entities/invitation";
+import type {
+  Member,
+  MemberDetails,
+  Membership,
+} from "@/domain/entities/member";
 import type { Project, ProjectVisibility } from "@/domain/entities/project";
 import {
+  isOwnerRole,
   sameRoleName,
   SYSTEM_ROLES,
   type Role,
@@ -16,6 +26,7 @@ import type { Task } from "@/domain/entities/task";
 import type { Workspace } from "@/domain/entities/workspace";
 import type { ActivityLogRepository } from "@/domain/repositories/activity-log-repository";
 import type { ClientRepository } from "@/domain/repositories/client-repository";
+import type { InvitationRepository } from "@/domain/repositories/invitation-repository";
 import type { MemberRepository } from "@/domain/repositories/member-repository";
 import type { ProjectRepository } from "@/domain/repositories/project-repository";
 import type { RoleRepository } from "@/domain/repositories/role-repository";
@@ -28,6 +39,8 @@ import {
   type UserContext,
 } from "../context/request-context";
 import type { ActivityLogger } from "../ports/activity-logger";
+import type { Clock } from "../ports/clock";
+import type { InvitationTokens } from "../ports/invitation-tokens";
 import type { TransactionRunner } from "../ports/transaction-runner";
 
 export const directTx: TransactionRunner = { run: (work) => work() };
@@ -39,6 +52,37 @@ export function userContext(id = "user-1"): UserContext {
   };
 }
 
+/** Token palsu yang bisa ditebak: `token-0000000000000001`, ...; hash = `hash:<token>`. */
+export class FakeInvitationTokens implements InvitationTokens {
+  private seq = 0;
+  generate() {
+    const token = `token-${String(++this.seq).padStart(16, "0")}`;
+    return { token, tokenHash: this.hash(token) };
+  }
+  hash(token: string) {
+    return `hash:${token}`;
+  }
+}
+
+/** Jam yang bisa dimajukan test. */
+export class FakeClock implements Clock {
+  constructor(public current = new Date("2026-12-01T03:00:00Z")) {}
+  now() {
+    return this.current;
+  }
+  advanceDays(days: number) {
+    this.current = new Date(this.current.getTime() + days * 86_400_000);
+  }
+}
+
+type StoredInvitation = Invitation & { tokenHash: string };
+
+function withoutHash(stored: StoredInvitation): Invitation {
+  const invitation: Partial<StoredInvitation> = { ...stored };
+  delete invitation.tokenHash;
+  return invitation as Invitation;
+}
+
 export class InMemoryStore {
   private seq = 0;
   workspaces: Workspace[] = [];
@@ -48,13 +92,14 @@ export class InMemoryStore {
   projects: Project[] = [];
   /** Pasangan project member (`project_member`). */
   projectMembers: { projectId: string; userId: string }[] = [];
-  /** Undangan per role: role id → status; cukup untuk aturan hapus role. */
-  invitations: { roleId: string; status: "pending" | "accepted" }[] = [];
+  invitations: StoredInvitation[] = [];
   tasks: Task[] = [];
   activityLogs: ActivityLog[] = [];
   defaultWorkspace = new Map<string, string>();
   /** Nama user untuk `listUsers`; bawaan `User <id>` seperti `userContext()`. */
   userNames = new Map<string, string>();
+  /** Email user; bawaan `<id>@contoh.id` seperti `userContext()`. */
+  userEmails = new Map<string, string>();
   /** Waktu pencatatan log; bisa diganti test untuk menguji filter tanggal. */
   now = () => new Date();
   /** Setiap `workspaceId` yang dipakai repository untuk membaca/menulis data workspace. */
@@ -184,10 +229,160 @@ export class InMemoryStore {
         .filter((m) => m.workspaceId === this.scope(workspaceId))
         .map((m) => ({
           userId: m.userId,
-          name: this.userNames.get(m.userId) ?? `User ${m.userId}`,
+          name: this.nameOf(m.userId),
         }))
         .sort((a, b) => a.name.localeCompare(b.name)),
+    list: async (workspaceId) =>
+      this.members
+        .filter((m) => m.workspaceId === this.scope(workspaceId))
+        .map((m) => this.memberDetails(m))
+        .sort(
+          (a, b) =>
+            Number(a.status !== "active") - Number(b.status !== "active") ||
+            a.name.localeCompare(b.name),
+        ),
+    findById: async (workspaceId, id) => {
+      const member = this.members.find(
+        (m) => m.workspaceId === this.scope(workspaceId) && m.id === id,
+      );
+      return member ? this.memberDetails(member) : null;
+    },
+    findByUserId: async (workspaceId, userId) => {
+      const member = this.members.find(
+        (m) => m.workspaceId === this.scope(workspaceId) && m.userId === userId,
+      );
+      return member ? { ...member } : null;
+    },
+    findByEmail: async (workspaceId, email) => {
+      const member = this.members.find(
+        (m) =>
+          m.workspaceId === this.scope(workspaceId) &&
+          normalizeEmail(this.emailOf(m.userId)) === normalizeEmail(email),
+      );
+      return member ? { ...member } : null;
+    },
+    countActiveOwners: async (workspaceId) =>
+      this.members.filter(
+        (m) =>
+          m.workspaceId === this.scope(workspaceId) &&
+          m.status === "active" &&
+          isOwnerRole(this.roles.find((r) => r.id === m.roleId)!),
+      ).length,
+    update: async (workspaceId, id, changes) => {
+      const member = this.members.find(
+        (m) => m.workspaceId === this.scope(workspaceId) && m.id === id,
+      );
+      if (member) Object.assign(member, changes);
+    },
   };
+
+  readonly invitationRepository: InvitationRepository = {
+    create: async (input) => {
+      this.scope(input.workspaceId);
+      const invitation: StoredInvitation = {
+        ...input,
+        id: this.nextId(),
+        status: "pending",
+        createdAt: this.now(),
+      };
+      this.invitations.push(invitation);
+      return withoutHash(invitation);
+    },
+    findByTokenHash: async (tokenHash) => {
+      const invitation = this.invitations.find(
+        (i) => i.tokenHash === tokenHash,
+      );
+      return invitation ? this.invitationDetails(invitation) : null;
+    },
+    findById: async (workspaceId, id) => {
+      const invitation = this.invitations.find(
+        (i) => i.workspaceId === this.scope(workspaceId) && i.id === id,
+      );
+      return invitation ? this.invitationDetails(invitation) : null;
+    },
+    listPending: async (workspaceId) =>
+      this.invitations
+        .filter(
+          (i) =>
+            i.workspaceId === this.scope(workspaceId) && i.status === "pending",
+        )
+        .reverse()
+        .map((i) => this.invitationDetails(i)),
+    findPendingByEmail: async (workspaceId, email) =>
+      this.invitations
+        .filter(
+          (i) =>
+            i.workspaceId === this.scope(workspaceId) &&
+            i.status === "pending" &&
+            i.email === normalizeEmail(email),
+        )
+        .map(withoutHash),
+    closePending: async (workspaceId, id, status) => {
+      const invitation = this.invitations.find(
+        (i) =>
+          i.workspaceId === this.scope(workspaceId) &&
+          i.id === id &&
+          i.status === "pending",
+      );
+      if (!invitation) return false;
+      invitation.status = status;
+      return true;
+    },
+  };
+
+  private nameOf(userId: string) {
+    return this.userNames.get(userId) ?? `User ${userId}`;
+  }
+
+  private emailOf(userId: string) {
+    return this.userEmails.get(userId) ?? `${userId}@contoh.id`;
+  }
+
+  private memberDetails(member: Member): MemberDetails {
+    const role = this.roles.find((r) => r.id === member.roleId)!;
+    return {
+      ...member,
+      name: this.nameOf(member.userId),
+      email: this.emailOf(member.userId),
+      roleName: role.name,
+      roleIsSystem: role.isSystem,
+      joinedAt: new Date(0),
+    };
+  }
+
+  private invitationDetails(stored: StoredInvitation): InvitationDetails {
+    const invitation = withoutHash(stored);
+    const role = this.roles.find((r) => r.id === invitation.roleId)!;
+    return {
+      ...invitation,
+      workspaceName: this.workspaces.find(
+        (w) => w.id === invitation.workspaceId,
+      )!.name,
+      roleName: role.name,
+      roleIsSystem: role.isSystem,
+      inviterName: this.nameOf(invitation.invitedBy),
+    };
+  }
+
+  /** Undangan langsung ke store (tanpa use case), misal untuk aturan hapus role. */
+  addInvitation(
+    ctx: RequestContext,
+    input: Pick<Invitation, "roleId"> & Partial<StoredInvitation>,
+  ): StoredInvitation {
+    const invitation: StoredInvitation = {
+      id: this.nextId(),
+      workspaceId: ctx.workspaceId,
+      email: "tamu@contoh.id",
+      status: "pending",
+      invitedBy: ctx.user.id,
+      expiresAt: new Date("2100-01-01"),
+      createdAt: this.now(),
+      tokenHash: `hash:manual-${this.invitations.length}`,
+      ...input,
+    };
+    this.invitations.push(invitation);
+    return invitation;
+  }
 
   readonly activityLogger: ActivityLogger = {
     log: async (actor, entry) => {

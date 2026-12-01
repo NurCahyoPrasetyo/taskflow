@@ -176,9 +176,9 @@ erDiagram
         uuid id PK
         uuid workspace_id FK
         text actor_id FK "null bila sistem"
-        text entity_type "workspace | client | project | task | user | role | ..."
+        text entity_type "workspace | client | project | task | user | role | member | invitation"
         text entity_id
-        text action "created | updated | deleted | restored | status_changed | logged_in | logged_out | ..."
+        text action "created | updated | deleted | restored | status_changed | logged_in | logged_out | revoked | joined | deactivated | activated"
         text summary "kalimat siap tampil"
         jsonb changes "field: before, after"
         jsonb metadata "ip, userAgent"
@@ -224,6 +224,8 @@ Skema di kode: `src/infrastructure/db/schema.ts`; migrasi: `src/infrastructure/d
 | Soft delete | `deleted_at` di client, project, task. Query default menyaring `deleted_at IS NULL` |
 | Status & prioritas | Disimpan sebagai `text` / `smallint` dengan `CHECK` constraint; nilai valid didefinisikan di domain |
 | Permission | `role.permissions` berisi kode seperti `task.create`, `project.view_all`; daftar kode ada di domain, bukan di database. Nama role unik per workspace (index) dan dicek aplikasi tanpa beda huruf besar/kecil |
+| Undangan | `email` disimpan huruf kecil; `token_hash` = SHA-256 token acak di link (token asli tidak disimpan). Berlaku 7 hari (`expires_at`); `pending` yang lewat waktunya dihitung kedaluwarsa oleh aplikasi saat dibaca, status `expired` tidak ditulis. Diterima/dibatalkan lewat update bersyarat `status = 'pending'` sehingga link sekali pakai. Mengundang ulang email yang sama membatalkan undangan tertunda sebelumnya |
+| Anggota nonaktif | `member.status = inactive`: baris tetap (riwayat dan tugas utuh) tetapi tidak dihitung sebagai keanggotaan aktif; menerima undangan baru mengaktifkan baris yang sama. Minimal satu anggota aktif ber-role Owner bawaan per workspace dijaga aplikasi |
 | Hapus role | Hanya role custom (`is_system = false`) yang tidak dipakai `member` maupun `invitation` berstatus `pending`; undangan lama yang menunjuk role itu ikut dihapus aplikasi karena FK `invitation.role_id` menahan penghapusan |
 | Visibilitas project | Tanpa `project.view_all`, query project/task hanya mengambil project yang punya baris `project_member` untuk user tersebut |
 | Urutan board | `position` bertipe `double precision` agar drag & drop cukup mengubah satu baris |

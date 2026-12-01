@@ -6,6 +6,19 @@ export const ONBOARDING_CLIENT_PATH = "/onboarding/client";
 export const ONBOARDING_PROJECT_PATH = "/onboarding/project";
 /** Halaman pertama setelah masuk. */
 export const APP_HOME_PATH = "/today";
+export const MEMBERS_PATH = "/settings/members";
+
+const INVITE_PREFIX = "/invite/";
+
+/** Halaman terima undangan untuk token ini. */
+export function invitePath(token: string): string {
+  return INVITE_PREFIX + encodeURIComponent(token);
+}
+
+/** Path `/invite/<token>` yang utuh (tanpa query, tanpa sub-path). */
+export function isInvitePath(value: unknown): value is `/invite/${string}` {
+  return typeof value === "string" && /^\/invite\/[A-Za-z0-9_-]+$/.test(value);
+}
 
 /** Halaman yang bisa dibuka tanpa login. Selain ini, semua halaman butuh sesi. */
 const PUBLIC_PATHS = ["/", LOGIN_PATH, REGISTER_PATH, "/invite"];
@@ -26,6 +39,8 @@ export function safeRedirectPath(next: unknown): string {
   if (!next.startsWith("/") || next.startsWith("//") || next.includes("\\")) {
     return APP_HOME_PATH;
   }
+  // Halaman undangan publik, tetapi tujuan wajar setelah masuk dari link undangan.
+  if (isInvitePath(next)) return next;
   if (isPublicPath(next.split(/[?#]/)[0]!)) return APP_HOME_PATH;
   return next;
 }

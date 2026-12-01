@@ -3,9 +3,9 @@ import { createDatabase } from "../../src/infrastructure/db/client";
 import { loadLocalEnv } from "../../src/infrastructure/db/load-local-env";
 import * as schema from "../../src/infrastructure/db/schema";
 
-// Isi data langsung ke database dev untuk alur yang UI-nya belum ada (undang anggota di
-// T-09, anggota project di T-11). Semua data ikut terhapus di global-teardown.ts karena
-// berada di workspace milik user e2e.
+// Isi/ubah data langsung ke database dev untuk alur yang UI-nya belum ada (anggota project
+// di T-11) atau yang butuh waktu berlalu (undangan kedaluwarsa). Semua data ikut terhapus di
+// global-teardown.ts karena berada di workspace milik user e2e.
 
 /** Jalankan `work` dengan koneksi database dev sementara. */
 export async function withE2eDb<T>(
@@ -99,5 +99,20 @@ export async function seedMemberWithProjects({
       projectId: projects.find((p) => p.name === assignedProject)!.id,
       userId: memberId,
     });
+  });
+}
+
+/** Undangan tertunda untuk `email` dibuat seolah sudah lewat 7 hari. */
+export async function expireInvitation(email: string) {
+  await withE2eDb(async (db) => {
+    await db
+      .update(schema.invitation)
+      .set({ expiresAt: new Date(Date.now() - 60_000) })
+      .where(
+        and(
+          eq(schema.invitation.email, email),
+          eq(schema.invitation.status, "pending"),
+        ),
+      );
   });
 }

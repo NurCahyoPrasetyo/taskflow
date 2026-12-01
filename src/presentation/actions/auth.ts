@@ -4,7 +4,12 @@ import { redirect } from "next/navigation";
 import { signInSchema, signUpSchema } from "@/application/dto/auth";
 import { AuthenticationError } from "@/domain/errors/domain-error";
 import { getAuthService } from "@/lib/container";
-import { LOGIN_PATH, ONBOARDING_PATH, safeRedirectPath } from "@/lib/routes";
+import {
+  isInvitePath,
+  LOGIN_PATH,
+  ONBOARDING_PATH,
+  safeRedirectPath,
+} from "@/lib/routes";
 import { authFailureMessage } from "../errors/auth-message";
 import { fieldErrorsOf, formText as text } from "./form-state";
 
@@ -71,11 +76,19 @@ export async function signUpAction(
   const failed = await attempt(() => auth.signUp(parsed.data), values);
   if (failed) return failed;
 
-  // User baru belum punya workspace: langsung ke onboarding.
-  redirect(ONBOARDING_PATH);
+  // User baru belum punya workspace: langsung ke onboarding, kecuali ia datang dari link
+  // undangan (kembali ke sana untuk bergabung).
+  const next = formData.get("next");
+  redirect(isInvitePath(next) ? next : ONBOARDING_PATH);
 }
 
 export async function signOutAction(): Promise<void> {
   await (await getAuthService()).signOut();
   redirect(LOGIN_PATH);
+}
+
+/** Keluar dari halaman undangan lalu kembali ke sana untuk masuk dengan akun yang diundang. */
+export async function signOutToInviteAction(path: string): Promise<void> {
+  await (await getAuthService()).signOut();
+  redirect(isInvitePath(path) ? path : LOGIN_PATH);
 }

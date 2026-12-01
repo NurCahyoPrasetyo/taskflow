@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getOptionalUserContext } from "@/lib/request-context";
 import { APP_HOME_PATH } from "@/lib/routes";
+import { AuthCardLayout } from "@/presentation/components/templates/auth-card-layout";
 
 async function RedirectIfSignedIn() {
   if (await getOptionalUserContext()) redirect(APP_HOME_PATH);
@@ -11,21 +11,11 @@ async function RedirectIfSignedIn() {
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-4 py-12">
+    <AuthCardLayout>
       <Suspense>
         <RedirectIfSignedIn />
       </Suspense>
-      <div className="flex w-full max-w-sm flex-col gap-6">
-        <Link
-          href="/"
-          className="text-center text-2xl font-semibold tracking-tight"
-        >
-          TaskFlow
-        </Link>
-        <div className="rounded-xl border bg-card p-6 shadow-sm">
-          {children}
-        </div>
-      </div>
-    </main>
+      {children}
+    </AuthCardLayout>
   );
 }

@@ -4,6 +4,27 @@ Semua perubahan penting dicatat di file ini. Format mengikuti [Keep a Changelog]
 
 ## [Belum dirilis]
 
+## [0.9.0] - 2026-12-01
+
+### Ditambahkan
+
+- Halaman Pengaturan → Anggota (`/settings/members`): undang lewat email + role yang menghasilkan link untuk disalin (belum ada pengiriman email), daftar undangan tertunda dengan tombol batalkan, daftar anggota dengan ubah role, nonaktifkan, dan aktifkan lagi (T-09).
+- Halaman terima undangan `/invite/[token]` (route group `(invite)`): menampilkan workspace, role, dan pengundang; tanpa sesi mengarah ke Daftar/Masuk lalu kembali ke undangan; email akun harus sama dengan email yang diundang (T-09).
+- Use case `InviteMember`, `RevokeInvitation`, `GetInvitation`, `AcceptInvitation`, `ListMembers`, `ChangeMemberRole`, `SetMemberStatus`; port `InvitationTokens` (implementasi `CryptoInvitationTokens`: token 32 byte base64url, disimpan sebagai SHA-256) dan `Clock`; `DrizzleInvitationRepository` (T-09).
+- Aturan domain: `domain/entities/invitation.ts` (berlaku 7 hari, `invitationState`, `assertAcceptable`) dan `memberChangeBlocker`/`assertMemberChange` di `member.ts` (hanya Owner yang mengatur Owner, Owner aktif terakhir tidak bisa dinonaktifkan/diturunkan, tidak bisa menonaktifkan diri sendiri), dengan error `MemberRuleError`, `InvitationUnavailableError`, `InvitationEmailMismatchError` (T-09).
+- Log aktivitas jenis `member` dan `invitation` dengan aksi baru `revoked`, `joined`, `deactivated`, `activated` beserta kalimatnya, misal `Sari mengundang "budi@contoh.id" sebagai Admin` (T-09).
+- `RequestContext.isOwner`; molecules `CopyLinkField` dan `DateText`; template `AuthCardLayout` dipakai bersama `(auth)` dan `(invite)` (T-09).
+- Test unit domain dan use case anggota/undangan, test komponen `MemberItem`, test integrasi repository dengan database, dan e2e undang → bergabung di sesi lain → ubah role → nonaktifkan, serta link kedaluwarsa/dibatalkan/tidak dikenal (T-09).
+
+### Diubah
+
+- `MemberRepository` diperluas (`list`, `findById`, `findByUserId`, `findByEmail`, `countActiveOwners`, `update`); `InMemoryStore` menyimpan undangan lengkap dan menyediakan `FakeInvitationTokens`, `FakeClock`, `addInvitation` (T-09).
+- `safeRedirectPath` menerima `/invite/<token>`, dan halaman Daftar membawa `next` dari link undangan sehingga user baru kembali ke undangan, bukan ke onboarding (T-09).
+
+### Keamanan
+
+- Token undangan hanya disimpan sebagai hash, tidak ikut log aktivitas, dan link lama otomatis dibatalkan saat email yang sama diundang ulang; satu link hanya bisa dipakai sekali (T-09).
+
 ## [0.8.0] - 2026-12-01
 
 ### Ditambahkan

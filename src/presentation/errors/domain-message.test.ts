@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   ConflictError,
   ForbiddenError,
+  InvitationEmailMismatchError,
+  InvitationUnavailableError,
+  MemberRuleError,
   NotFoundError,
   ProtectedRoleError,
   RoleInUseError,
@@ -36,6 +39,21 @@ describe("domainErrorMessage", () => {
     );
     expect(domainErrorMessage(new RoleInUseError(1, 3))).toMatch(
       /1 anggota dan 3 undangan yang belum diterima/,
+    );
+  });
+
+  it("menjelaskan aturan anggota dan undangan", () => {
+    expect(domainErrorMessage(new MemberRuleError("last_owner"))).toMatch(
+      /minimal satu Owner/,
+    );
+    expect(domainErrorMessage(new MemberRuleError("owner_only"))).toMatch(
+      /Hanya Owner/,
+    );
+    expect(
+      domainErrorMessage(new InvitationUnavailableError("expired")),
+    ).toMatch(/kedaluwarsa/);
+    expect(domainErrorMessage(new InvitationEmailMismatchError())).toMatch(
+      /email lain/,
     );
   });
 

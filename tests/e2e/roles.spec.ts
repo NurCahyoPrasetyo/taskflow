@@ -3,8 +3,8 @@ import { seedMemberWithProjects } from "./db";
 import { AFTER_SAVE, createWorkspaceAndSkip, registerUser } from "./helpers";
 
 // Butuh database dev (DATABASE_URL di .env.local). Anggota dan anggota project diisi langsung
-// ke database karena UI undangan (T-09) dan anggota project (T-11) belum ada. Semua data
-// dihapus di global-teardown.ts.
+// ke database karena UI anggota project (T-11) belum ada; alur undangan diuji di
+// members.spec.ts. Semua data dihapus di global-teardown.ts.
 
 test("matikan Lihat semua project untuk Member: Member hanya melihat project tempat ia ditugaskan", async ({
   page,

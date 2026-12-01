@@ -6,6 +6,10 @@ import {
   Plus,
   RotateCcw,
   Trash2,
+  UserCheck,
+  UserPlus,
+  UserX,
+  XCircle,
   type LucideIcon,
 } from "lucide-react";
 import type { ActivityItemDto } from "@/application/dto/activity";
@@ -20,6 +24,10 @@ const ACTION_ICONS: Record<ActivityAction, LucideIcon> = {
   status_changed: ArrowRightLeft,
   logged_in: LogIn,
   logged_out: LogOut,
+  revoked: XCircle,
+  joined: UserPlus,
+  deactivated: UserX,
+  activated: UserCheck,
 };
 
 const TIME_ZONE = "Asia/Jakarta";

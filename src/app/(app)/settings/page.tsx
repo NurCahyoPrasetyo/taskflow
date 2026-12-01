@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getEntityHistory } from "@/lib/container";
 import { getRequestContext } from "@/lib/request-context";
+import { MEMBERS_PATH } from "@/lib/routes";
 import { Spinner } from "@/presentation/components/atoms/spinner";
 import { HistoryTab } from "@/presentation/components/organisms/history-tab";
 import { WorkspaceNameForm } from "@/presentation/components/organisms/workspace-name-form";
@@ -29,7 +30,7 @@ async function WorkspaceHistory() {
   return <HistoryTab entries={entries} idPrefix="riwayat-workspace" />;
 }
 
-// Anggota dan label menyusul di T-09 dan T-12.
+// Label menyusul di T-12.
 export default function SettingsPage() {
   return (
     <PageLayout
@@ -46,6 +47,23 @@ export default function SettingsPage() {
         <Suspense fallback={<Spinner />}>
           <WorkspaceSettings />
         </Suspense>
+      </section>
+      <section
+        aria-labelledby="pengaturan-anggota"
+        className="flex max-w-xl flex-col gap-2 rounded-xl border p-4 md:p-6"
+      >
+        <h2 id="pengaturan-anggota" className="text-base font-medium">
+          Anggota
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Undang orang ke workspace, ubah role, atau nonaktifkan anggota.
+        </p>
+        <Link
+          href={MEMBERS_PATH}
+          className="self-start text-sm font-medium underline underline-offset-4"
+        >
+          Atur anggota
+        </Link>
       </section>
       <section
         aria-labelledby="pengaturan-role"

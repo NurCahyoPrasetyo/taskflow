@@ -32,20 +32,21 @@ Aturan ini dicek oleh `npm run lint` (konfigurasi di `eslint.config.mjs`):
 ```text
 src/
 ├─ app/                          # Next.js App Router (tipis)
-│  ├─ (auth)/login, register, invite/[token]
+│  ├─ (auth)/login, register
+│  ├─ (invite)/invite/[token]     # terima undangan; terpisah dari (auth) agar user yang masuk tidak dialihkan
 │  ├─ (onboarding)/onboarding, onboarding/client, onboarding/project
 │  ├─ (app)/today, projects, projects/[slug], board, calendar, reports,
 │  │       clients, activity, whats-new, settings/(members|roles|labels|data)
 │  └─ api/auth/[...all]/route.ts # Better Auth handler
 │  └─ api/export/route.ts        # streaming export
 ├─ domain/
-│  ├─ entities/                  # task.ts, project.ts, client.ts, member.ts, role.ts, activity.ts
+│  ├─ entities/                  # task.ts, project.ts, client.ts, member.ts, invitation.ts, role.ts, activity.ts
 │  ├─ value-objects/             # task-status.ts, priority.ts, permission.ts
 │  ├─ errors/                    # DomainError, NotFoundError, ForbiddenError, ConflictError
 │  └─ repositories/              # interface: TaskRepository, ActivityLogRepository, ...
 ├─ application/
 │  ├─ context/                   # UserContext (user + sesi), RequestContext (+ workspace & permission)
-│  ├─ ports/                     # AuthService, ActivityLogger, Clock, IdGenerator, TransactionRunner
+│  ├─ ports/                     # AuthService, ActivityLogger, Clock, InvitationTokens, TransactionRunner
 │  ├─ use-cases/<modul>/         # create-task.ts, whats-new/mark-whats-new-seen.ts, ...
 │  ├─ testing/                   # repository palsu di memori untuk test use case
 │  └─ dto/                       # skema Zod input/output
@@ -53,7 +54,7 @@ src/
 │  ├─ db/                        # schema.ts, client.ts, drizzle-transaction-runner.ts, seed.ts, migrations/
 │  ├─ repositories/              # drizzle-*.ts (drizzle-user-preference-repository.ts, ...)
 │  ├─ activity/                  # drizzle-activity-logger.ts, drizzle-activity-log-repository.ts, session-activity.ts
-│  ├─ auth/                      # better-auth.ts, better-auth-service.ts, auth-error.ts, session-cookie.ts
+│  ├─ auth/                      # better-auth.ts, better-auth-service.ts, auth-error.ts, session-cookie.ts, invitation-tokens.ts
 │  └─ transfer/                  # exporter.ts, importer.ts, list-txt-parser.ts
 ├─ presentation/
 │  ├─ actions/                   # server actions per modul
@@ -138,7 +139,7 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 - Validasi sesi sebenarnya: `getUserContext()` / `getRequestContext()` di `lib/request-context.ts` (di-`cache` per request). Layout `(app)` memanggilnya di dalam `<Suspense>` dan **setiap server action wajib memanggilnya sendiri**; tanpa sesi valid → redirect `/login`.
 - Karena `cacheComponents` aktif, komponen yang membaca sesi harus berada di dalam `<Suspense>` miliknya sendiri di halaman (layout `(app)` tidak ikut dirender ulang saat navigasi antar-halaman di dalamnya).
 - Daftar/masuk/keluar lewat server action (`presentation/actions/auth.ts`) yang memanggil `AuthService`; cookie sesi ditulis plugin `nextCookies`. Error Better Auth dipetakan ke `AuthenticationError(reason)` di infrastructure, lalu ke pesan ramah di `presentation/errors/auth-message.ts`.
-- Parameter `next` setelah login hanya menerima path internal (`safeRedirectPath`) agar tidak bisa dipakai untuk open redirect.
+- Parameter `next` setelah login hanya menerima path internal (`safeRedirectPath`) agar tidak bisa dipakai untuk open redirect. Halaman publik ditolak sebagai tujuan, kecuali `/invite/<token>` (`isInvitePath`). Halaman Daftar juga membawa `next`, tetapi hanya path undangan; selain itu user baru selalu ke onboarding.
 - Instance Better Auth di-cache per modul (`getAuth()`), bukan di `globalThis`, agar perubahan konfigurasi seperti hook langsung berlaku setelah hot reload; koneksi database tetap dipakai bersama lewat `getDb()`.
 - Form yang menunggu data request (misal `?next=` di halaman Masuk) tidak dipakai sebagai fallback `<Suspense>`: fallback diganti elemen baru saat data siap sehingga isian pengguna hilang. Tunda bagian kecilnya saja (input tersembunyi) atau pakai spinner sebagai fallback.
 
@@ -158,7 +159,7 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 ## Log aktivitas
 
 - Port `ActivityLogger.log(actor, entry)` di `application/ports/activity-logger.ts`; implementasi `DrizzleActivityLogger` menulis lewat `executor(db)` sehingga ikut transaksi `TransactionRunner` yang sedang berjalan: mutasi gagal → log batal, log gagal → mutasi batal (dibuktikan `tests/integration/activity-log.test.ts`).
-- Wajib dipanggil di setiap use case yang mengubah data, di dalam `tx.run` yang sama. Review PR/task menolak use case mutasi tanpa log. Saat ini: `CreateWorkspace`, `RenameWorkspace`, `CreateClient`, `CreateProject`, `CreateTask` (`SetUpFirstProject` lewat use case di dalamnya), `CreateRole`, `RenameRole`, `UpdateRolePermissions`, `DeleteRole`.
+- Wajib dipanggil di setiap use case yang mengubah data, di dalam `tx.run` yang sama. Review PR/task menolak use case mutasi tanpa log. Saat ini: `CreateWorkspace`, `RenameWorkspace`, `CreateClient`, `CreateProject`, `CreateTask` (`SetUpFirstProject` lewat use case di dalamnya), `CreateRole`, `RenameRole`, `UpdateRolePermissions`, `DeleteRole`, `InviteMember`, `RevokeInvitation`, `AcceptInvitation`, `ChangeMemberRole`, `SetMemberStatus`.
 - `actor` = `{ workspaceId, user }`; `RequestContext` memenuhinya. Use case sebelum ada workspace (`CreateWorkspace`) memakai workspace yang baru dibuat.
 - `entry` = `entityType`, `entityId`, `action`, `entityLabel` (nama yang mudah dikenali untuk kalimat), `changes`. Nilai `entityType`/`action` yang sah ada di `domain/entities/activity.ts` (`ACTIVITY_ENTITY_TYPES`, `ACTIVITY_ACTIONS`); task baru menambah nilai dan template di sana.
 - `changes` dibuat dengan `diffChanges(before, after)`: hanya field yang berubah (data baru: `before = {}`), Date jadi ISO string. Field sensitif (`password`, `token`, `token_hash`, `accessToken`, `secret`, ...) selalu dibuang, juga oleh `createActivityLog` bila terlanjur dikirim.
@@ -179,6 +180,16 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 - Pengaturan → Role (`/settings/roles`): organism `RolePermissionTable` (centang dikumpulkan lalu disimpan sekali lewat `saveRolePermissionsAction`; kolom Owner tercentang dan terkunci), `CreateRoleForm`, `CustomRoleItem` (ganti nama + hapus dengan `ConfirmDialog`). Tanpa `member.manage` tabel hanya ditampilkan.
 - Visibilitas project: `projectVisibility(ctx)` (`application/context/request-context.ts`) menghasilkan `ProjectVisibility` (`{ scope: "all" }` atau `{ scope: "member", userId }`). `ProjectRepository.findById` dan `list` wajib menerimanya; implementasi Drizzle menambah `EXISTS (project_member ...)` bila scope `member`. Project yang tidak terlihat diperlakukan sebagai tidak ada (`NotFoundError`), misal di `CreateTask`. Query task (T-12 dst.) memakai filter yang sama.
 
+## Anggota & undangan
+
+- Undang (`InviteMember`, permission `member.manage`): email dinormalisasi huruf kecil, port `InvitationTokens` membuat token acak (`CryptoInvitationTokens`: 32 byte base64url) dan hanya SHA-256-nya yang disimpan di `invitation.token_hash`. Token asli dikembalikan sekali ke server action, yang mengirim path `/invite/<token>` ke browser; organism `InviteMemberForm` menambahkan alamat situs dan menampilkannya di `CopyLinkField`. Belum ada pengiriman email. Undangan tertunda lain untuk email yang sama dibatalkan dulu (dicatat), jadi satu email satu link berlaku. Email anggota aktif ditolak `ConflictError`.
+- Masa berlaku 7 hari (`invitationExpiresAt`). Status `pending` yang lewat waktunya dihitung sebagai `expired` oleh `invitationState()` saat dibaca; kolom status tidak diubah. Waktu sekarang lewat port `Clock` (`systemClock`, `FakeClock` di test).
+- Terima (`/invite/[token]`, publik): `GetInvitation` mencari lewat hash token dan menampilkan workspace, role, dan pengundang tanpa login. Tanpa sesi: tombol Daftar/Masuk dengan `?next=/invite/<token>`. Email akun berbeda: pesan + tombol keluar (`signOutToInviteAction`, kembali ke undangan). `AcceptInvitation` (konteks `UserContext`, belum ada permission) mengecek token, masa berlaku, dan email (`assertAcceptable`), menolak user yang sudah aktif di workspace itu atau di workspace lain (MVP satu akun satu workspace), menutup undangan dengan update bersyarat `status = 'pending'` (sekali pakai), membuat member atau mengaktifkan lagi member lama dengan role undangan, mengisi `default_workspace_id`, lalu mencatat `member joined` atas nama user itu.
+- Aturan anggota di domain (`memberChangeBlocker` / `assertMemberChange` di `member.ts`, error `MemberRuleError`): hanya Owner (`RequestContext.isOwner`) yang boleh menjadikan, mengubah, atau menonaktifkan Owner; Owner aktif terakhir tidak bisa diturunkan atau dinonaktifkan; anggota tidak bisa menonaktifkan dirinya sendiri. `ListMembers` memakai fungsi yang sama untuk mengunci tombol (`roleChangeBlocker`, `statusChangeBlocker`), dan use case mengecek ulang dengan `countActiveOwners`.
+- Nonaktif (`SetMemberStatus`): `findActiveMembership` hanya membaca anggota aktif, jadi anggota nonaktif langsung kehilangan akses (diarahkan ke onboarding) tanpa data dihapus.
+- Pengaturan → Anggota (`/settings/members`): semua anggota melihat daftar anggota; undangan tertunda, form undang, dan kontrol ubah hanya untuk `member.manage`. Pilihan role Owner hanya muncul untuk Owner.
+- `ListMembers` sengaja menjalankan query berurutan: query paralel (`Promise.all`) di luar transaksi lewat transaction pooler Supabase pernah membuat koneksi macet di status `ClientRead` sampai pool habis dan semua halaman menggantung.
+
 ## Export & import
 
 - Format file: `{ meta: { format_version, app_version, exported_at, workspace }, data: { clients: [], projects: [], ... } }`.
@@ -191,9 +202,9 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 | Tingkat | Isi saat ini | Aturan |
 | --- | --- | --- |
 | Atoms | shadcn/ui (`Button`, `Input`, `Textarea`, `Checkbox`, `Badge`, `Avatar`, `Kbd`, `Spinner`, `DropdownMenu`, `AlertDialog`, `Sheet`, `Toaster`, ...) + `Icon`, `NativeSelect` | Tanpa logika bisnis |
-| Molecules | `FormField`, `FormAlert`, `StatusPill`, `PriorityBadge`, `SearchBox`, `EmptyState`, `ConfirmDialog`, `WhatsNewEntryCard`, `OnboardingSteps`, `ActivityList`, `ActivityFilters`, `PaginationLinks` (+ label `PERMISSION_LABELS`) | Data lewat props, tidak memanggil server action |
-| Organisms | `Sidebar`, `Header`, `UserMenu`, `MarkWhatsNewSeen`, form auth, form onboarding, `WorkspaceNameForm`, `HistoryTab`, `RolePermissionTable`, `CreateRoleForm`, `CustomRoleItem` | Boleh memanggil server action |
-| Templates | `AppShell`, `PageLayout`, `ComingSoonPage`, `OnboardingLayout` | Kerangka tanpa data; isi lewat props/slot |
+| Molecules | `FormField`, `FormAlert`, `StatusPill`, `PriorityBadge`, `SearchBox`, `EmptyState`, `ConfirmDialog`, `WhatsNewEntryCard`, `OnboardingSteps`, `ActivityList`, `ActivityFilters`, `PaginationLinks`, `CopyLinkField`, `DateText` (+ label `PERMISSION_LABELS`) | Data lewat props, tidak memanggil server action |
+| Organisms | `Sidebar`, `Header`, `UserMenu`, `MarkWhatsNewSeen`, form auth, form onboarding, `WorkspaceNameForm`, `HistoryTab`, `RolePermissionTable`, `CreateRoleForm`, `CustomRoleItem`, `InviteMemberForm`, `PendingInvitationItem`, `MemberItem`, `AcceptInvitationButton` | Boleh memanggil server action |
+| Templates | `AppShell`, `PageLayout`, `ComingSoonPage`, `OnboardingLayout`, `AuthCardLayout` | Kerangka tanpa data; isi lewat props/slot |
 
 - Layout `(app)` membungkus semua halaman dengan `AppShell`: sidebar (desktop) atau laci `Sheet` (HP, < 768 px), bar atas berisi `UserMenu`, dan footer versi dari `package.json`. Data user untuk header diambil di layout dalam `<Suspense>` sendiri.
 - `Sidebar` membaca menu aktif dengan `usePathname` di dalam `<Suspense>` (fallback tanpa menu aktif), karena dengan `cacheComponents` hook itu bisa menunda render di route berparameter dinamis.
@@ -227,6 +238,7 @@ Lokasi file test:
 
 - Unit test ditaruh di samping file yang diuji: `task.ts` → `task.test.ts` (`.test.tsx` untuk komponen, memakai Testing Library + jsdom).
 - Test lintas lapisan di `tests/` (misal `tests/architecture`); E2E di `tests/e2e/*.spec.ts`.
-- E2E yang butuh data dari fitur yang UI-nya belum ada (misal anggota sebelum T-09) mengisinya langsung ke database dev lewat `tests/e2e/db.ts`; datanya harus berada di workspace milik user e2e agar ikut terhapus di `global-teardown.ts`.
+- E2E yang butuh data dari fitur yang UI-nya belum ada (misal anggota project sebelum T-11) atau waktu yang berlalu (undangan kedaluwarsa, `expireInvitation`) mengubahnya langsung di database dev lewat `tests/e2e/db.ts`; datanya harus berada di workspace milik user e2e agar ikut terhapus di `global-teardown.ts`.
+- E2E memakai dev server (`npm run dev`) dan database dev remote; alur panjang (dua akun, misal `members.spec.ts`) memakai `test.slow()`.
 - Test integrasi di `tests/integration` memakai `DATABASE_URL` dari `.env.local` dan berjalan di dalam transaksi yang selalu dibatalkan, sehingga tidak meninggalkan data. Tanpa `DATABASE_URL` test ini dilewati.
 - Komponen shadcn/ui dipasang dengan `npx shadcn add <nama>` dan masuk ke `presentation/components/atoms` (alias di `components.json`).
