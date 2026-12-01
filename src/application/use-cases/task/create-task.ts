@@ -1,3 +1,4 @@
+import { diffChanges } from "@/domain/entities/activity";
 import { NotFoundError } from "@/domain/errors/domain-error";
 import type { ProjectRepository } from "@/domain/repositories/project-repository";
 import type { TaskRepository } from "@/domain/repositories/task-repository";
@@ -8,6 +9,7 @@ import {
   type CreateTaskInput,
   type TaskDto,
 } from "../../dto/task";
+import type { ActivityLogger } from "../../ports/activity-logger";
 import type { TransactionRunner } from "../../ports/transaction-runner";
 
 /**
@@ -18,6 +20,7 @@ export class CreateTask {
   constructor(
     private readonly projects: ProjectRepository,
     private readonly tasks: TaskRepository,
+    private readonly activity: ActivityLogger,
     private readonly tx: TransactionRunner,
   ) {}
 
@@ -38,6 +41,22 @@ export class CreateTask {
         position: await this.tasks.nextPosition(workspaceId, project.id),
         assigneeId: ctx.user.id,
         createdBy: ctx.user.id,
+      });
+      await this.activity.log(ctx, {
+        entityType: "task",
+        entityId: task.id,
+        action: "created",
+        entityLabel: task.title,
+        changes: diffChanges(
+          {},
+          {
+            projectId: task.projectId,
+            title: task.title,
+            status: task.status,
+            priority: task.priority,
+            assigneeId: task.assigneeId,
+          },
+        ),
       });
       return {
         id: task.id,

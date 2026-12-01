@@ -16,6 +16,7 @@ function createWorkspace(store: InMemoryStore) {
     store.roleRepository,
     store.memberRepository,
     store.preferenceRepository,
+    store.activityLogger,
     directTx,
   );
 }
@@ -59,6 +60,16 @@ describe("CreateWorkspace", () => {
       }),
     ]);
     expect(store.defaultWorkspace.get("user-1")).toBe(workspace.id);
+    expect(store.activityLogs).toEqual([
+      expect.objectContaining({
+        workspaceId: workspace.id,
+        actorId: "user-1",
+        entityType: "workspace",
+        entityId: workspace.id,
+        action: "created",
+        summary: 'User user-1 membuat workspace "Studio Kreatif"',
+      }),
+    ]);
   });
 
   it("memberi slug berbeda bila nama sudah dipakai workspace lain", async () => {
@@ -97,6 +108,7 @@ describe("CreateWorkspace", () => {
       create.execute(userContext(), { name: "Kedua" }),
     ).rejects.toBeInstanceOf(ConflictError);
     expect(store.workspaces).toHaveLength(1);
+    expect(store.activityLogs).toHaveLength(1);
   });
 
   it("menolak nama kosong", async () => {
@@ -153,6 +165,7 @@ describe("RenameWorkspace", () => {
 
     const result = await new RenameWorkspace(
       store.workspaceRepository,
+      store.activityLogger,
       directTx,
     ).execute(ctx, { name: "Nama Baru" });
 
@@ -163,7 +176,18 @@ describe("RenameWorkspace", () => {
     expect(store.workspaces.find((w) => w.id === other.workspaceId)?.name).toBe(
       "Workspace user-2",
     );
-    expect(store.workspaceIdsUsed).toEqual([ctx.workspaceId]);
+    expect(new Set(store.workspaceIdsUsed)).toEqual(new Set([ctx.workspaceId]));
+    expect(store.activityLogs).toEqual([
+      expect.objectContaining({
+        workspaceId: ctx.workspaceId,
+        entityType: "workspace",
+        entityId: ctx.workspaceId,
+        action: "updated",
+        summary:
+          'User user-1 mengubah nama workspace dari "Workspace user-1" menjadi "Nama Baru"',
+        changes: { name: { before: "Workspace user-1", after: "Nama Baru" } },
+      }),
+    ]);
   });
 
   it("tidak menulis bila nama sama", async () => {
@@ -172,11 +196,13 @@ describe("RenameWorkspace", () => {
 
     const result = await new RenameWorkspace(
       store.workspaceRepository,
+      store.activityLogger,
       directTx,
     ).execute(ctx, { name: ctx.workspaceName });
 
     expect(result.changed).toBe(false);
     expect(store.workspaceIdsUsed).toEqual([]);
+    expect(store.activityLogs).toEqual([]);
   });
 
   it("Member tanpa workspace.manage ditolak", async () => {
@@ -184,10 +210,15 @@ describe("RenameWorkspace", () => {
     const ctx = store.addWorkspace("user-1", "Member");
 
     await expect(
-      new RenameWorkspace(store.workspaceRepository, directTx).execute(ctx, {
+      new RenameWorkspace(
+        store.workspaceRepository,
+        store.activityLogger,
+        directTx,
+      ).execute(ctx, {
         name: "Nama Baru",
       }),
     ).rejects.toBeInstanceOf(ForbiddenError);
     expect(store.workspaces[0]?.name).toBe("Workspace user-1");
+    expect(store.activityLogs).toEqual([]);
   });
 });

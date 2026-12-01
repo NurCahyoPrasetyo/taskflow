@@ -5,6 +5,7 @@ import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
 } from "@/application/dto/auth";
+import { logSessionActivitySafely } from "../activity/session-activity";
 import type { Database, DbExecutor } from "../db/client";
 import { getDb } from "../db/client";
 import { requireEnv } from "../db/env";
@@ -47,6 +48,17 @@ export function createAuth(db: Database) {
           after: (user) => ensureUserPreference(db, user.id),
         },
       },
+      // Masuk/keluar dicatat di log aktivitas (setelah daftar belum ada workspace → dilewati).
+      session: {
+        create: {
+          after: (session) =>
+            logSessionActivitySafely(db, session, "logged_in"),
+        },
+        delete: {
+          after: (session) =>
+            logSessionActivitySafely(db, session, "logged_out"),
+        },
+      },
     },
     // nextCookies harus plugin terakhir: menulis cookie sesi saat dipanggil dari server action.
     plugins: [nextCookies()],
@@ -55,11 +67,12 @@ export function createAuth(db: Database) {
 
 export type Auth = ReturnType<typeof createAuth>;
 
-// Disimpan di globalThis agar hot reload `next dev` tidak membuat instance baru terus-menerus.
-const globalForAuth = globalThis as unknown as { taskflowAuth?: Auth };
+// Disimpan per modul (bukan di globalThis) agar perubahan konfigurasi, misal hook, langsung
+// berlaku setelah hot reload `next dev`. Koneksi database tetap dipakai bersama lewat getDb().
+let auth: Auth | undefined;
 
 /** Instance Better Auth aplikasi, dibuat saat pertama kali dipakai. */
 export function getAuth(): Auth {
-  globalForAuth.taskflowAuth ??= createAuth(getDb());
-  return globalForAuth.taskflowAuth;
+  auth ??= createAuth(getDb());
+  return auth;
 }

@@ -4,7 +4,7 @@ import type { MemberRepository } from "@/domain/repositories/member-repository";
 import type { MemberStatus } from "@/domain/value-objects/member-status";
 import type { Database } from "../db/client";
 import { executor } from "../db/drizzle-transaction-runner";
-import { member, role, workspace } from "../db/schema";
+import { member, role, user, workspace } from "../db/schema";
 
 export class DrizzleMemberRepository implements MemberRepository {
   constructor(private readonly db: Database) {}
@@ -54,5 +54,16 @@ export class DrizzleMemberRepository implements MemberRepository {
       .orderBy(...order)
       .limit(1);
     return row ?? null;
+  }
+
+  async listUsers(
+    workspaceId: string,
+  ): Promise<{ userId: string; name: string }[]> {
+    return executor(this.db)
+      .select({ userId: member.userId, name: user.name })
+      .from(member)
+      .innerJoin(user, eq(user.id, member.userId))
+      .where(eq(member.workspaceId, workspaceId))
+      .orderBy(asc(user.name));
   }
 }

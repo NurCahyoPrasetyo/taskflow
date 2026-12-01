@@ -1,3 +1,4 @@
+import { diffChanges } from "@/domain/entities/activity";
 import { ConflictError } from "@/domain/errors/domain-error";
 import type { ClientRepository } from "@/domain/repositories/client-repository";
 import {
@@ -10,6 +11,7 @@ import {
   type ClientDto,
   type CreateClientInput,
 } from "../../dto/client";
+import type { ActivityLogger } from "../../ports/activity-logger";
 import type { TransactionRunner } from "../../ports/transaction-runner";
 import { findAvailable } from "../shared/find-available";
 
@@ -20,6 +22,7 @@ import { findAvailable } from "../shared/find-available";
 export class CreateClient {
   constructor(
     private readonly clients: ClientRepository,
+    private readonly activity: ActivityLogger,
     private readonly tx: TransactionRunner,
   ) {}
 
@@ -50,6 +53,13 @@ export class CreateClient {
         code,
         name: data.name,
         createdBy: ctx.user.id,
+      });
+      await this.activity.log(ctx, {
+        entityType: "client",
+        entityId: client.id,
+        action: "created",
+        entityLabel: client.name,
+        changes: diffChanges({}, { code: client.code, name: client.name }),
       });
       return { id: client.id, code: client.code, name: client.name };
     });

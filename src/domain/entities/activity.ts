@@ -1,0 +1,226 @@
+import { TASK_STATUSES, type TaskStatus } from "../value-objects/task-status";
+
+/** Jenis data yang dicatat di log aktivitas. Task berikutnya menambah jenis baru di sini. */
+export const ACTIVITY_ENTITY_TYPES = [
+  "workspace",
+  "client",
+  "project",
+  "task",
+  "user",
+] as const;
+
+export type ActivityEntityType = (typeof ACTIVITY_ENTITY_TYPES)[number];
+
+export const ACTIVITY_ACTIONS = [
+  "created",
+  "updated",
+  "deleted",
+  "restored",
+  "status_changed",
+  "logged_in",
+  "logged_out",
+] as const;
+
+export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
+
+/** Hanya field yang berubah: nilai sebelum → sesudah (null bila belum/tidak ada). */
+export type ActivityChanges = Record<
+  string,
+  { before: unknown; after: unknown }
+>;
+
+/** Siapa yang melakukan aksi dan di workspace mana. `RequestContext` memenuhi tipe ini. */
+export type ActivityActor = {
+  workspaceId: string;
+  user: { id: string; name: string };
+};
+
+/** Data yang dikirim use case ke `ActivityLogger`. */
+export type ActivityEntry = {
+  entityType: ActivityEntityType;
+  entityId: string;
+  action: ActivityAction;
+  /** Nama yang mudah dikenali, misal judul tugas atau nama client, untuk kalimat ringkasan. */
+  entityLabel: string;
+  changes?: ActivityChanges;
+};
+
+/** Baris log yang siap disimpan; `summary` sudah berupa kalimat siap tampil. */
+export type NewActivityLog = {
+  workspaceId: string;
+  actorId: string | null;
+  entityType: ActivityEntityType;
+  entityId: string;
+  action: ActivityAction;
+  summary: string;
+  changes: ActivityChanges | null;
+};
+
+export type ActivityLog = NewActivityLog & {
+  id: string;
+  actorName: string | null;
+  createdAt: Date;
+};
+
+export function isActivityEntityType(
+  value: string,
+): value is ActivityEntityType {
+  return (ACTIVITY_ENTITY_TYPES as readonly string[]).includes(value);
+}
+
+export function isActivityAction(value: string): value is ActivityAction {
+  return (ACTIVITY_ACTIONS as readonly string[]).includes(value);
+}
+
+// Dibandingkan tanpa huruf besar/kecil dan tanpa "_", jadi `tokenHash` = `token_hash`.
+const SENSITIVE_KEYS = new Set([
+  "password",
+  "passwordhash",
+  "token",
+  "tokenhash",
+  "accesstoken",
+  "refreshtoken",
+  "idtoken",
+  "secret",
+]);
+
+export function isSensitiveField(key: string): boolean {
+  return SENSITIVE_KEYS.has(key.toLowerCase().replaceAll("_", ""));
+}
+
+function normalize(value: unknown): unknown {
+  if (value === undefined) return null;
+  if (value instanceof Date) return value.toISOString();
+  return value;
+}
+
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || !a || !b) return false;
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * Field yang berbeda antara `before` dan `after`, tanpa field sensitif (password, token).
+ * Data baru: `before` = `{}`; data dihapus: `after` = `{}`. Date disimpan sebagai ISO string.
+ */
+export function diffChanges(
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+): ActivityChanges {
+  const changes: ActivityChanges = {};
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  for (const key of keys) {
+    if (isSensitiveField(key)) continue;
+    const from = normalize(before[key]);
+    const to = normalize(after[key]);
+    if (!sameValue(from, to)) changes[key] = { before: from, after: to };
+  }
+  return changes;
+}
+
+const ENTITY_NOUNS: Record<ActivityEntityType, string> = {
+  workspace: "workspace",
+  client: "client",
+  project: "project",
+  task: "tugas",
+  user: "akun",
+};
+
+const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
+  todo: "Belum mulai",
+  in_progress: "Dikerjakan",
+  blocked: "Tertahan",
+  done: "Selesai",
+  dropped: "Dibatalkan",
+};
+
+function statusLabel(value: unknown): string {
+  return typeof value === "string" &&
+    (TASK_STATUSES as readonly string[]).includes(value)
+    ? TASK_STATUS_LABELS[value as TaskStatus]
+    : "status lain";
+}
+
+const quote = (value: unknown) => `"${String(value ?? "")}"`;
+
+type SummaryInput = {
+  actorName: string | null;
+  entityType: ActivityEntityType;
+  action: ActivityAction;
+  entityLabel: string;
+  changes?: ActivityChanges;
+};
+
+/**
+ * Kalimat ringkasan per aksi, disimpan di `activity_log.summary` agar halaman Aktivitas
+ * tidak perlu merakit kalimat. Contoh: `Cahyo memindahkan "Fix PDF" dari Dikerjakan ke Selesai`.
+ */
+export function activitySummary({
+  actorName,
+  entityType,
+  action,
+  entityLabel,
+  changes,
+}: SummaryInput): string {
+  const actor = actorName?.trim() || "Sistem";
+  const noun = ENTITY_NOUNS[entityType];
+  const label = quote(entityLabel);
+
+  switch (action) {
+    case "created":
+      return entityType === "client"
+        ? `${actor} menambahkan ${noun} ${label}`
+        : `${actor} membuat ${noun} ${label}`;
+    case "updated": {
+      const fields = Object.keys(changes ?? {});
+      const name = changes?.name;
+      if (fields.length === 1 && name) {
+        return `${actor} mengubah nama ${noun} dari ${quote(name.before)} menjadi ${quote(name.after)}`;
+      }
+      return `${actor} mengubah ${noun} ${label}`;
+    }
+    case "deleted":
+      return `${actor} menghapus ${noun} ${label}`;
+    case "restored":
+      return `${actor} memulihkan ${noun} ${label}`;
+    case "status_changed": {
+      const status = changes?.status;
+      return status
+        ? `${actor} memindahkan ${label} dari ${statusLabel(status.before)} ke ${statusLabel(status.after)}`
+        : `${actor} mengubah status ${label}`;
+    }
+    case "logged_in":
+      return `${actor} masuk`;
+    case "logged_out":
+      return `${actor} keluar`;
+  }
+}
+
+/** Baris log dari aksi pengguna: `changes` dibersihkan dari field sensitif, `summary` dibuat. */
+export function createActivityLog(
+  actor: ActivityActor,
+  entry: ActivityEntry,
+): NewActivityLog {
+  const changes = entry.changes
+    ? Object.fromEntries(
+        Object.entries(entry.changes).filter(([key]) => !isSensitiveField(key)),
+      )
+    : {};
+  const hasChanges = Object.keys(changes).length > 0;
+  return {
+    workspaceId: actor.workspaceId,
+    actorId: actor.user.id,
+    entityType: entry.entityType,
+    entityId: entry.entityId,
+    action: entry.action,
+    summary: activitySummary({
+      actorName: actor.user.name,
+      entityType: entry.entityType,
+      action: entry.action,
+      entityLabel: entry.entityLabel,
+      changes: hasChanges ? changes : undefined,
+    }),
+    changes: hasChanges ? changes : null,
+  };
+}

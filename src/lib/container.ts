@@ -1,6 +1,8 @@
 // Wiring lapisan: satu-satunya tempat presentation mendapat implementasi infrastructure.
 import { headers } from "next/headers";
 import type { AuthService } from "@/application/ports/auth-service";
+import { GetEntityHistory } from "@/application/use-cases/activity/get-entity-history";
+import { ListActivity } from "@/application/use-cases/activity/list-activity";
 import { CreateClient } from "@/application/use-cases/client/create-client";
 import { SetUpFirstProject } from "@/application/use-cases/onboarding/set-up-first-project";
 import { CreateProject } from "@/application/use-cases/project/create-project";
@@ -10,6 +12,11 @@ import { MarkWhatsNewSeen } from "@/application/use-cases/whats-new/mark-whats-n
 import { CreateWorkspace } from "@/application/use-cases/workspace/create-workspace";
 import { RenameWorkspace } from "@/application/use-cases/workspace/rename-workspace";
 import { ResolveRequestContext } from "@/application/use-cases/workspace/resolve-request-context";
+import { DrizzleActivityLogRepository } from "@/infrastructure/activity/drizzle-activity-log-repository";
+import {
+  DrizzleActivityLogger,
+  metadataFromHeaders,
+} from "@/infrastructure/activity/drizzle-activity-logger";
 import { getAuth } from "@/infrastructure/auth/better-auth";
 import { BetterAuthService } from "@/infrastructure/auth/better-auth-service";
 import { getDb } from "@/infrastructure/db/client";
@@ -38,6 +45,12 @@ const workspaces = () => new DrizzleWorkspaceRepository(getDb());
 const members = () => new DrizzleMemberRepository(getDb());
 const clients = () => new DrizzleClientRepository(getDb());
 const projects = () => new DrizzleProjectRepository(getDb());
+// IP dan user agent request yang sedang berjalan ikut disimpan di metadata log.
+const activityLogger = () =>
+  new DrizzleActivityLogger(getDb(), async () =>
+    metadataFromHeaders(await headers()),
+  );
+const activityLogs = () => new DrizzleActivityLogRepository(getDb());
 
 export function getWhatsNewStatus(): GetWhatsNewStatus {
   return new GetWhatsNewStatus(userPreferences());
@@ -57,30 +70,45 @@ export function createWorkspace(): CreateWorkspace {
     new DrizzleRoleRepository(getDb()),
     members(),
     userPreferences(),
+    activityLogger(),
     transactions(),
   );
 }
 
 export function renameWorkspace(): RenameWorkspace {
-  return new RenameWorkspace(workspaces(), transactions());
+  return new RenameWorkspace(workspaces(), activityLogger(), transactions());
 }
 
 export function createClient(): CreateClient {
-  return new CreateClient(clients(), transactions());
+  return new CreateClient(clients(), activityLogger(), transactions());
 }
 
 function createProject(): CreateProject {
-  return new CreateProject(clients(), projects(), transactions());
+  return new CreateProject(
+    clients(),
+    projects(),
+    activityLogger(),
+    transactions(),
+  );
 }
 
 function createTask(): CreateTask {
   return new CreateTask(
     projects(),
     new DrizzleTaskRepository(getDb()),
+    activityLogger(),
     transactions(),
   );
 }
 
 export function setUpFirstProject(): SetUpFirstProject {
   return new SetUpFirstProject(createProject(), createTask(), transactions());
+}
+
+export function listActivity(): ListActivity {
+  return new ListActivity(activityLogs(), members());
+}
+
+export function getEntityHistory(): GetEntityHistory {
+  return new GetEntityHistory(activityLogs());
 }

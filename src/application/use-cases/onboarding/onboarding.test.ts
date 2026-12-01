@@ -15,15 +15,21 @@ function useCases(store: InMemoryStore) {
   const createProject = new CreateProject(
     store.clientRepository,
     store.projectRepository,
+    store.activityLogger,
     directTx,
   );
   const createTask = new CreateTask(
     store.projectRepository,
     store.taskRepository,
+    store.activityLogger,
     directTx,
   );
   return {
-    createClient: new CreateClient(store.clientRepository, directTx),
+    createClient: new CreateClient(
+      store.clientRepository,
+      store.activityLogger,
+      directTx,
+    ),
     createProject,
     createTask,
     setUpFirstProject: new SetUpFirstProject(
@@ -50,6 +56,20 @@ describe("CreateClient", () => {
     });
     expect(store.clients[0]?.workspaceId).toBe(ctx.workspaceId);
     expect(new Set(store.workspaceIdsUsed)).toEqual(new Set([ctx.workspaceId]));
+    expect(store.activityLogs).toEqual([
+      expect.objectContaining({
+        workspaceId: ctx.workspaceId,
+        actorId: "user-1",
+        entityType: "client",
+        entityId: client.id,
+        action: "created",
+        summary: 'User user-1 menambahkan client "PT Nusantara Digital"',
+        changes: {
+          code: { before: null, after: "NUSA" },
+          name: { before: null, after: "PT Nusantara Digital" },
+        },
+      }),
+    ]);
   });
 
   it("mengabaikan workspaceId dari input", async () => {
@@ -107,6 +127,7 @@ describe("CreateClient", () => {
       useCases(store).createClient.execute(ctx, { name: "A" }),
     ).rejects.toBeInstanceOf(ForbiddenError);
     expect(store.clients).toEqual([]);
+    expect(store.activityLogs).toEqual([]);
   });
 });
 
@@ -172,6 +193,29 @@ describe("SetUpFirstProject", () => {
       position: 1,
     });
     expect(new Set(store.workspaceIdsUsed)).toEqual(new Set([ctx.workspaceId]));
+    expect(
+      store.activityLogs.map(({ entityType, action, summary }) => ({
+        entityType,
+        action,
+        summary,
+      })),
+    ).toEqual([
+      {
+        entityType: "client",
+        action: "created",
+        summary: 'User user-1 menambahkan client "Nusantara"',
+      },
+      {
+        entityType: "project",
+        action: "created",
+        summary: 'User user-1 membuat project "Website Company Profile"',
+      },
+      {
+        entityType: "task",
+        action: "created",
+        summary: 'User user-1 membuat tugas "Kumpulkan materi"',
+      },
+    ]);
   });
 
   it("tugas boleh dikosongkan", async () => {

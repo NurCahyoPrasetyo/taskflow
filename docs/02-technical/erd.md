@@ -1,6 +1,6 @@
 # ERD — TaskFlow (MVP)
 
-Per 30-11-2026 · Database: Supabase PostgreSQL · ORM: Drizzle
+Per 01-12-2026 · Database: Supabase PostgreSQL · ORM: Drizzle
 
 Semua data bisnis berada di bawah satu **workspace**; setiap tabel bisnis punya `workspace_id` sehingga query, permission, export, dan import selalu dibatasi per workspace.
 
@@ -176,12 +176,12 @@ erDiagram
         uuid id PK
         uuid workspace_id FK
         text actor_id FK "null bila sistem"
-        text entity_type "task | project | client | member | role | ..."
+        text entity_type "workspace | client | project | task | user | ..."
         text entity_id
-        text action "created | updated | deleted | restored | status_changed | ..."
+        text action "created | updated | deleted | restored | status_changed | logged_in | logged_out | ..."
         text summary "kalimat siap tampil"
         jsonb changes "field: before, after"
-        jsonb metadata "ip, user_agent, request_id"
+        jsonb metadata "ip, userAgent"
         timestamptz created_at
     }
     data_transfer {
@@ -225,7 +225,7 @@ Skema di kode: `src/infrastructure/db/schema.ts`; migrasi: `src/infrastructure/d
 | Status & prioritas | Disimpan sebagai `text` / `smallint` dengan `CHECK` constraint; nilai valid didefinisikan di domain |
 | Permission | `role.permissions` berisi kode seperti `task.create`, `project.view_all`; daftar kode ada di domain, bukan di database |
 | Urutan board | `position` bertipe `double precision` agar drag & drop cukup mengubah satu baris |
-| Log aktivitas | Hanya insert, tidak pernah di-update/dihapus oleh aplikasi. `changes` hanya menyimpan field yang berubah |
+| Log aktivitas | Hanya insert, tidak pernah di-update/dihapus oleh aplikasi. `changes` hanya menyimpan field yang berubah (null bila tidak ada), tanpa field sensitif. Nilai `entity_type`/`action` tidak diberi CHECK constraint agar task berikutnya bisa menambah jenis tanpa migrasi; nilai sah ada di `src/domain/entities/activity.ts`. Masuk/keluar dicatat dengan `entity_type = user` |
 | Laporan harian | Diambil dari `activity_log` dengan `action = 'status_changed'` dan `entity_type = 'task'` |
 | What's New | Tidak ada tabel; isi dari `src/content/whats-new.ts`, status baca di `user_preference.last_seen_version` |
 | Cascade | Hapus workspace → hapus semua isinya. Hapus task (hard delete) → hapus checklist & task_label. Client tidak bisa di-hard delete bila masih punya project; project tidak bisa di-hard delete bila masih punya task (FK `no action`, bukan `restrict`, agar cascade dari workspace tetap jalan) |

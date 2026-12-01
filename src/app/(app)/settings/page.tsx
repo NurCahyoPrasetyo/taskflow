@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { getEntityHistory } from "@/lib/container";
 import { getRequestContext } from "@/lib/request-context";
 import { Spinner } from "@/presentation/components/atoms/spinner";
+import { HistoryTab } from "@/presentation/components/organisms/history-tab";
 import { WorkspaceNameForm } from "@/presentation/components/organisms/workspace-name-form";
 import { PageLayout } from "@/presentation/components/templates/page-layout";
 
@@ -15,6 +17,15 @@ async function WorkspaceSettings() {
       canManage={ctx.can("workspace.manage")}
     />
   );
+}
+
+async function WorkspaceHistory() {
+  const ctx = await getRequestContext();
+  const entries = await getEntityHistory().execute(ctx, {
+    entityType: "workspace",
+    entityId: ctx.workspaceId,
+  });
+  return <HistoryTab entries={entries} idPrefix="riwayat-workspace" />;
 }
 
 // Anggota, role, dan label menyusul di T-08, T-09, dan T-12.
@@ -33,6 +44,17 @@ export default function SettingsPage() {
         </h2>
         <Suspense fallback={<Spinner />}>
           <WorkspaceSettings />
+        </Suspense>
+      </section>
+      <section
+        aria-labelledby="riwayat-workspace"
+        className="flex max-w-xl flex-col gap-4"
+      >
+        <h2 id="riwayat-workspace" className="text-base font-medium">
+          Riwayat workspace
+        </h2>
+        <Suspense fallback={<Spinner />}>
+          <WorkspaceHistory />
         </Suspense>
       </section>
     </PageLayout>

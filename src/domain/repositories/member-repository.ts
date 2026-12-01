@@ -12,4 +12,6 @@ export interface MemberRepository {
     userId: string,
     preferredWorkspaceId: string | null,
   ): Promise<Membership | null>;
+  /** Semua anggota workspace (aktif maupun tidak) dengan nama, urut nama. */
+  listUsers(workspaceId: string): Promise<{ userId: string; name: string }[]>;
 }

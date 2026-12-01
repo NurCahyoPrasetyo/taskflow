@@ -17,6 +17,29 @@ export type WhatsNewEntry = {
 // Entri terbaru di atas. Aturan isi: docs/03-guides/conventions.md#whats-new-untuk-pengguna
 export const whatsNew: WhatsNewEntry[] = [
   {
+    version: "0.7.0",
+    date: "2026-12-01",
+    title: "Riwayat aktivitas",
+    items: [
+      {
+        type: "baru",
+        text: "Lihat siapa mengubah apa dan kapan di menu Aktivitas.",
+      },
+      {
+        type: "baru",
+        text: "Saring aktivitas berdasarkan anggota, jenis data, aksi, atau tanggal.",
+      },
+      {
+        type: "baru",
+        text: "Riwayat perubahan workspace tampil di menu Pengaturan.",
+      },
+      {
+        type: "peningkatan",
+        text: "Waktu masuk dan keluar akun ikut tercatat.",
+      },
+    ],
+  },
+  {
     version: "0.6.0",
     date: "2026-11-30",
     title: "Workspace dan panduan awal",

@@ -1,4 +1,8 @@
 // Repository palsu di memori untuk test use case. Tidak dipakai kode aplikasi.
+import {
+  createActivityLog,
+  type ActivityLog,
+} from "@/domain/entities/activity";
 import type { Client } from "@/domain/entities/client";
 import type { Member, Membership } from "@/domain/entities/member";
 import type { Project } from "@/domain/entities/project";
@@ -9,6 +13,7 @@ import {
 } from "@/domain/entities/role";
 import type { Task } from "@/domain/entities/task";
 import type { Workspace } from "@/domain/entities/workspace";
+import type { ActivityLogRepository } from "@/domain/repositories/activity-log-repository";
 import type { ClientRepository } from "@/domain/repositories/client-repository";
 import type { MemberRepository } from "@/domain/repositories/member-repository";
 import type { ProjectRepository } from "@/domain/repositories/project-repository";
@@ -21,6 +26,7 @@ import {
   type RequestContext,
   type UserContext,
 } from "../context/request-context";
+import type { ActivityLogger } from "../ports/activity-logger";
 import type { TransactionRunner } from "../ports/transaction-runner";
 
 export const directTx: TransactionRunner = { run: (work) => work() };
@@ -40,7 +46,12 @@ export class InMemoryStore {
   clients: Client[] = [];
   projects: Project[] = [];
   tasks: Task[] = [];
+  activityLogs: ActivityLog[] = [];
   defaultWorkspace = new Map<string, string>();
+  /** Nama user untuk `listUsers`; bawaan `User <id>` seperti `userContext()`. */
+  userNames = new Map<string, string>();
+  /** Waktu pencatatan log; bisa diganti test untuk menguji filter tanggal. */
+  now = () => new Date();
   /** Setiap `workspaceId` yang dipakai repository untuk membaca/menulis data workspace. */
   workspaceIdsUsed: string[] = [];
 
@@ -104,6 +115,45 @@ export class InMemoryStore {
         active.find((m) => m.workspaceId === preferredWorkspaceId) ?? active[0];
       return member ? this.membershipOf(member) : null;
     },
+    listUsers: async (workspaceId) =>
+      this.members
+        .filter((m) => m.workspaceId === this.scope(workspaceId))
+        .map((m) => ({
+          userId: m.userId,
+          name: this.userNames.get(m.userId) ?? `User ${m.userId}`,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+  };
+
+  readonly activityLogger: ActivityLogger = {
+    log: async (actor, entry) => {
+      this.scope(actor.workspaceId);
+      this.activityLogs.push({
+        ...createActivityLog(actor, entry),
+        id: this.nextId(),
+        actorName: actor.user.name,
+        createdAt: this.now(),
+      });
+    },
+  };
+
+  readonly activityLogRepository: ActivityLogRepository = {
+    list: async (workspaceId, filter, { limit, offset }) =>
+      this.activityLogs
+        .filter(
+          (log) =>
+            log.workspaceId === this.scope(workspaceId) &&
+            (!filter.actorId || log.actorId === filter.actorId) &&
+            (!filter.entityType || log.entityType === filter.entityType) &&
+            (!filter.entityId || log.entityId === filter.entityId) &&
+            (!filter.action || log.action === filter.action) &&
+            (!filter.from || log.createdAt >= filter.from) &&
+            (!filter.to || log.createdAt < filter.to),
+        )
+        // Terbaru di atas; waktu sama → yang dicatat belakangan di atas.
+        .reverse()
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .slice(offset, offset + limit),
   };
 
   private membershipOf(member: Member): Membership {

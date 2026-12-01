@@ -4,6 +4,23 @@ Semua perubahan penting dicatat di file ini. Format mengikuti [Keep a Changelog]
 
 ## [Belum dirilis]
 
+## [0.7.0] - 2026-12-01
+
+### Ditambahkan
+
+- Log aktivitas: port `ActivityLogger` dan `DrizzleActivityLogger` yang menulis di transaksi yang sama dengan mutasinya; IP dan user agent request disimpan di `metadata` (T-07).
+- `domain/entities/activity.ts`: jenis data dan aksi yang sah, `diffChanges` (hanya field yang berubah, tanpa password/token), template kalimat `activitySummary`, dan `createActivityLog` (T-07).
+- Pencatatan masuk/keluar lewat hook Better Auth `session.create.after` / `session.delete.after` di workspace aktif user (T-07).
+- Halaman Aktivitas (`/activity`) dengan filter anggota, jenis data, aksi, dan rentang tanggal (WIB), dikelompokkan per hari, 30 per halaman; use case `ListActivity` dan `GetEntityHistory`, `DrizzleActivityLogRepository`, `MemberRepository.listUsers` (T-07).
+- Organism `HistoryTab`, molecules `ActivityList`, `ActivityFilters`, `PaginationLinks`, atom `NativeSelect`; Pengaturan kini menampilkan Riwayat workspace (T-07).
+- Test unit diff/summary dan use case Aktivitas, test komponen `HistoryTab`, test integrasi (mutasi gagal → log batal, log gagal → mutasi batal, filter, masuk/keluar lewat Better Auth), dan e2e ubah nama workspace + keluar/masuk tercatat di Aktivitas (T-07).
+
+### Diubah
+
+- `CreateWorkspace`, `RenameWorkspace`, `CreateClient`, `CreateProject`, dan `CreateTask` kini menulis log aktivitas (T-07).
+- Tanpa permission `activity.view_all` (Member bawaan), halaman Aktivitas dan Riwayat hanya menampilkan aktivitas user sendiri (T-07).
+- Instance Better Auth di-cache per modul, bukan di `globalThis`, agar perubahan konfigurasi langsung berlaku setelah hot reload `next dev` (T-07).
+
 ## [0.6.0] - 2026-11-30
 
 ### Ditambahkan

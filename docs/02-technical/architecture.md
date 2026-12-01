@@ -1,6 +1,6 @@
 # Arsitektur TaskFlow
 
-Per 30-11-2026. Clean Architecture untuk logika, Atomic Design untuk UI. Ringkasan stack ada di [prd.md](../01-product/prd.md#tech-stack--arsitektur); dokumen ini menjelaskan aturan yang dipakai saat menulis kode.
+Per 01-12-2026. Clean Architecture untuk logika, Atomic Design untuk UI. Ringkasan stack ada di [prd.md](../01-product/prd.md#tech-stack--arsitektur); dokumen ini menjelaskan aturan yang dipakai saat menulis kode.
 
 ## Lapisan dan arah dependensi
 
@@ -39,10 +39,10 @@ src/
 │  └─ api/auth/[...all]/route.ts # Better Auth handler
 │  └─ api/export/route.ts        # streaming export
 ├─ domain/
-│  ├─ entities/                  # task.ts, project.ts, client.ts, member.ts, role.ts
+│  ├─ entities/                  # task.ts, project.ts, client.ts, member.ts, role.ts, activity.ts
 │  ├─ value-objects/             # task-status.ts, priority.ts, permission.ts
 │  ├─ errors/                    # DomainError, NotFoundError, ForbiddenError, ConflictError
-│  └─ repositories/              # interface: TaskRepository, UserPreferenceRepository, ...
+│  └─ repositories/              # interface: TaskRepository, ActivityLogRepository, ...
 ├─ application/
 │  ├─ context/                   # UserContext (user + sesi), RequestContext (+ workspace & permission)
 │  ├─ ports/                     # AuthService, ActivityLogger, Clock, IdGenerator, TransactionRunner
@@ -52,7 +52,7 @@ src/
 ├─ infrastructure/
 │  ├─ db/                        # schema.ts, client.ts, drizzle-transaction-runner.ts, seed.ts, migrations/
 │  ├─ repositories/              # drizzle-*.ts (drizzle-user-preference-repository.ts, ...)
-│  ├─ activity/                  # drizzle-activity-logger.ts
+│  ├─ activity/                  # drizzle-activity-logger.ts, drizzle-activity-log-repository.ts, session-activity.ts
 │  ├─ auth/                      # better-auth.ts, better-auth-service.ts, auth-error.ts, session-cookie.ts
 │  └─ transfer/                  # exporter.ts, importer.ts, list-txt-parser.ts
 ├─ presentation/
@@ -109,6 +109,7 @@ export class ChangeTaskStatus {
         entityType: "task",
         entityId: task.id,
         action: "status_changed",
+        entityLabel: task.title,
         changes: { status: { before, after: task.status } },
       });
       return toTaskDto(task);
@@ -138,7 +139,7 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 - Karena `cacheComponents` aktif, komponen yang membaca sesi harus berada di dalam `<Suspense>` miliknya sendiri di halaman (layout `(app)` tidak ikut dirender ulang saat navigasi antar-halaman di dalamnya).
 - Daftar/masuk/keluar lewat server action (`presentation/actions/auth.ts`) yang memanggil `AuthService`; cookie sesi ditulis plugin `nextCookies`. Error Better Auth dipetakan ke `AuthenticationError(reason)` di infrastructure, lalu ke pesan ramah di `presentation/errors/auth-message.ts`.
 - Parameter `next` setelah login hanya menerima path internal (`safeRedirectPath`) agar tidak bisa dipakai untuk open redirect.
-- Pencatatan login/logout ke log aktivitas menyusul di T-07.
+- Instance Better Auth di-cache per modul (`getAuth()`), bukan di `globalThis`, agar perubahan konfigurasi seperti hook langsung berlaku setelah hot reload; koneksi database tetap dipakai bersama lewat `getDb()`.
 - Form yang menunggu data request (misal `?next=` di halaman Masuk) tidak dipakai sebagai fallback `<Suspense>`: fallback diganti elemen baru saat data siap sehingga isian pengguna hilang. Tunda bagian kecilnya saja (input tersembunyi) atau pakai spinner sebagai fallback.
 
 ## Workspace & onboarding
@@ -153,15 +154,19 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 - Daftar akun mengarah langsung ke `/onboarding`; satu user hanya membuat satu workspace (MVP), workspace kedua ditolak `ConflictError`.
 - Slug workspace unik global: dicek lebih dulu, lalu insert `ON CONFLICT (slug) DO NOTHING`; bila keduluan pendaftar lain, use case mencoba slug berikutnya (`nama-2`, ...). Slug project unik per workspace; kode client kosong dibuat dari nama (`PT Nusantara` → `NUSA`, bentrok → `NUSA2`).
 - Pengaturan → Workspace: `RenameWorkspace` (permission `workspace.manage`); slug tidak ikut berubah. Nama workspace tampil di sidebar dan disegarkan dengan `refresh()`.
-- Use case workspace, client, project, dan task di T-06 belum menulis log aktivitas; dipasang di T-07.
 
 ## Log aktivitas
 
-- Port `ActivityLogger` di application, implementasi Drizzle di infrastructure.
-- Wajib dipanggil di setiap use case yang mengubah data. Review PR/task menolak use case mutasi tanpa log.
-- `changes` hanya berisi field yang berubah. Field sensitif (password, token, `token_hash`) tidak pernah dimasukkan.
-- `summary` dibuat dari template per aksi agar halaman Aktivitas tidak perlu merakit kalimat.
-- Login/logout dicatat lewat hook Better Auth.
+- Port `ActivityLogger.log(actor, entry)` di `application/ports/activity-logger.ts`; implementasi `DrizzleActivityLogger` menulis lewat `executor(db)` sehingga ikut transaksi `TransactionRunner` yang sedang berjalan: mutasi gagal → log batal, log gagal → mutasi batal (dibuktikan `tests/integration/activity-log.test.ts`).
+- Wajib dipanggil di setiap use case yang mengubah data, di dalam `tx.run` yang sama. Review PR/task menolak use case mutasi tanpa log. Saat ini: `CreateWorkspace`, `RenameWorkspace`, `CreateClient`, `CreateProject`, `CreateTask` (`SetUpFirstProject` lewat use case di dalamnya).
+- `actor` = `{ workspaceId, user }`; `RequestContext` memenuhinya. Use case sebelum ada workspace (`CreateWorkspace`) memakai workspace yang baru dibuat.
+- `entry` = `entityType`, `entityId`, `action`, `entityLabel` (nama yang mudah dikenali untuk kalimat), `changes`. Nilai `entityType`/`action` yang sah ada di `domain/entities/activity.ts` (`ACTIVITY_ENTITY_TYPES`, `ACTIVITY_ACTIONS`); task baru menambah nilai dan template di sana.
+- `changes` dibuat dengan `diffChanges(before, after)`: hanya field yang berubah (data baru: `before = {}`), Date jadi ISO string. Field sensitif (`password`, `token`, `token_hash`, `accessToken`, `secret`, ...) selalu dibuang, juga oleh `createActivityLog` bila terlanjur dikirim.
+- `summary` dibuat `activitySummary()` dari template per aksi (misal `Sari mengubah nama workspace dari "A" menjadi "B"`, `Cahyo memindahkan "Fix PDF" dari Dikerjakan ke Selesai`) dan disimpan, jadi halaman Aktivitas tidak merakit kalimat. Pelaku null ditulis "Sistem".
+- `metadata` berisi IP (`x-forwarded-for`) dan user agent request, diisi container lewat `headers()`.
+- Masuk/keluar dicatat hook Better Auth `databaseHooks.session.create.after` / `delete.after` (`infrastructure/activity/session-activity.ts`) di workspace aktif user (`entityType = user`, aksi `logged_in`/`logged_out`). User tanpa workspace (tepat setelah daftar) tidak dicatat; gagal mencatat hanya ditulis ke log server dan tidak menggagalkan masuk/keluar.
+- Baca: `ListActivity` (halaman `/activity`: filter anggota, jenis data, aksi, rentang tanggal WIB inklusif; 30 per halaman, Sebelumnya/Berikutnya) dan `GetEntityHistory` (tab Riwayat, 50 terbaru satu data). Tanpa `activity.view_all` keduanya hanya mengembalikan aksi user sendiri dan filter anggota disembunyikan. Filter dari URL yang rusak diabaikan, bukan error.
+- UI: molecules `ActivityList` (dikelompokkan per hari WIB), `ActivityFilters` (form GET `next/form`), `PaginationLinks`; organism `HistoryTab` (data lewat props) dipakai di Pengaturan → Riwayat workspace, nanti di detail client/project/task.
 - Pengecualian: penanda pribadi milik user sendiri yang bukan data kerja, yaitu status baca What's New (`user_preference.last_seen_version`), tidak dicatat dan tidak butuh permission. Use case-nya tetap lewat `TransactionRunner`.
 
 ## Permission
@@ -182,15 +187,15 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 
 | Tingkat | Isi saat ini | Aturan |
 | --- | --- | --- |
-| Atoms | shadcn/ui (`Button`, `Input`, `Textarea`, `Checkbox`, `Badge`, `Avatar`, `Kbd`, `Spinner`, `DropdownMenu`, `AlertDialog`, `Sheet`, `Toaster`, ...) + `Icon` | Tanpa logika bisnis |
-| Molecules | `FormField`, `FormAlert`, `StatusPill`, `PriorityBadge`, `SearchBox`, `EmptyState`, `ConfirmDialog`, `WhatsNewEntryCard`, `OnboardingSteps` | Data lewat props, tidak memanggil server action |
-| Organisms | `Sidebar`, `Header`, `UserMenu`, `MarkWhatsNewSeen`, form auth, form onboarding, `WorkspaceNameForm` | Boleh memanggil server action |
+| Atoms | shadcn/ui (`Button`, `Input`, `Textarea`, `Checkbox`, `Badge`, `Avatar`, `Kbd`, `Spinner`, `DropdownMenu`, `AlertDialog`, `Sheet`, `Toaster`, ...) + `Icon`, `NativeSelect` | Tanpa logika bisnis |
+| Molecules | `FormField`, `FormAlert`, `StatusPill`, `PriorityBadge`, `SearchBox`, `EmptyState`, `ConfirmDialog`, `WhatsNewEntryCard`, `OnboardingSteps`, `ActivityList`, `ActivityFilters`, `PaginationLinks` | Data lewat props, tidak memanggil server action |
+| Organisms | `Sidebar`, `Header`, `UserMenu`, `MarkWhatsNewSeen`, form auth, form onboarding, `WorkspaceNameForm`, `HistoryTab` | Boleh memanggil server action |
 | Templates | `AppShell`, `PageLayout`, `ComingSoonPage`, `OnboardingLayout` | Kerangka tanpa data; isi lewat props/slot |
 
 - Layout `(app)` membungkus semua halaman dengan `AppShell`: sidebar (desktop) atau laci `Sheet` (HP, < 768 px), bar atas berisi `UserMenu`, dan footer versi dari `package.json`. Data user untuk header diambil di layout dalam `<Suspense>` sendiri.
 - `Sidebar` membaca menu aktif dengan `usePathname` di dalam `<Suspense>` (fallback tanpa menu aktif), karena dengan `cacheComponents` hook itu bisa menunda render di route berparameter dinamis.
 - Label status dan prioritas untuk UI ada di `STATUS_STYLES` (`status-pill.tsx`) dan `PRIORITY_STYLES` (`priority-badge.tsx`); nilai validnya tetap dari domain.
-- Tema: `next-themes` menaruh kelas `dark` di `<html>` (`suppressHydrationWarning` di root layout). Pilihan saat ini disimpan di browser (localStorage); sinkron ke `user_preference.theme` belum dibuat karena butuh use case + log aktivitas (T-07).
+- Tema: `next-themes` menaruh kelas `dark` di `<html>` (`suppressHydrationWarning` di root layout). Pilihan saat ini disimpan di browser (localStorage); sinkron ke `user_preference.theme` belum dibuat (butuh use case + log aktivitas).
 - Warna: token di `src/app/globals.css` (`:root` dan `.dark`), termasuk `success`/`warning`/`danger` untuk status (hijau = selesai, kuning = tertahan, merah = mendesak; selalu disertai teks/ikon). `tests/design/contrast.test.ts` memastikan pasangan teks/latar ≥ 4.5:1 dan cincin fokus ≥ 3:1 di kedua tema; token baru yang dipakai untuk teks wajib ditambahkan ke test itu.
 
 ## What's New

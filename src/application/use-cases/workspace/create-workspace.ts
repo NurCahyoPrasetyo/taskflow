@@ -1,3 +1,4 @@
+import { diffChanges } from "@/domain/entities/activity";
 import { OWNER_ROLE_NAME, SYSTEM_ROLES } from "@/domain/entities/role";
 import type { Workspace } from "@/domain/entities/workspace";
 import { ConflictError } from "@/domain/errors/domain-error";
@@ -12,6 +13,7 @@ import {
   type CreateWorkspaceInput,
   type WorkspaceDto,
 } from "../../dto/workspace";
+import type { ActivityLogger } from "../../ports/activity-logger";
 import type { TransactionRunner } from "../../ports/transaction-runner";
 import { findAvailable } from "../shared/find-available";
 
@@ -20,7 +22,7 @@ const MAX_SLUG_RETRIES = 5;
 /**
  * Langkah pertama onboarding: membuat workspace, role bawaan (Owner/Admin/Member), dan
  * menjadikan pembuatnya Owner. Belum ada workspace sehingga belum ada permission; setiap
- * user yang login boleh membuat workspace pertamanya. Log aktivitas dipasang di T-07.
+ * user yang login boleh membuat workspace pertamanya.
  */
 export class CreateWorkspace {
   constructor(
@@ -28,6 +30,7 @@ export class CreateWorkspace {
     private readonly roles: RoleRepository,
     private readonly members: MemberRepository,
     private readonly preferences: UserPreferenceRepository,
+    private readonly activity: ActivityLogger,
     private readonly tx: TransactionRunner,
   ) {}
 
@@ -53,6 +56,19 @@ export class CreateWorkspace {
         roleId: owner.id,
       });
       await this.preferences.saveDefaultWorkspaceId(userId, workspace.id);
+      await this.activity.log(
+        { workspaceId: workspace.id, user: ctx.user },
+        {
+          entityType: "workspace",
+          entityId: workspace.id,
+          action: "created",
+          entityLabel: workspace.name,
+          changes: diffChanges(
+            {},
+            { name: workspace.name, slug: workspace.slug },
+          ),
+        },
+      );
 
       return { id: workspace.id, name: workspace.name, slug: workspace.slug };
     });

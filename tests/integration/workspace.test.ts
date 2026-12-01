@@ -10,6 +10,7 @@ import { RenameWorkspace } from "@/application/use-cases/workspace/rename-worksp
 import { ResolveRequestContext } from "@/application/use-cases/workspace/resolve-request-context";
 import type { UserContext } from "@/application/context/request-context";
 import { PERMISSIONS } from "@/domain/value-objects/permission";
+import { DrizzleActivityLogger } from "@/infrastructure/activity/drizzle-activity-logger";
 import { createDatabase } from "@/infrastructure/db/client";
 import {
   DrizzleTransactionRunner,
@@ -40,18 +41,21 @@ describe.skipIf(!url)("workspace & onboarding (integrasi)", () => {
   const workspaces = new DrizzleWorkspaceRepository(db);
   const clients = new DrizzleClientRepository(db);
   const projects = new DrizzleProjectRepository(db);
+  const activity = new DrizzleActivityLogger(db);
   const createWorkspace = new CreateWorkspace(
     workspaces,
     new DrizzleRoleRepository(db),
     members,
     preferences,
+    activity,
     tx,
   );
   const resolve = new ResolveRequestContext(members, preferences);
-  const createProject = new CreateProject(clients, projects, tx);
+  const createProject = new CreateProject(clients, projects, activity, tx);
   const createTask = new CreateTask(
     projects,
     new DrizzleTaskRepository(db),
+    activity,
     tx,
   );
 
@@ -107,9 +111,12 @@ describe.skipIf(!url)("workspace & onboarding (integrasi)", () => {
         "Owner",
       ]);
 
-      const client = await new CreateClient(clients, tx).execute(ctx!, {
-        name: "PT Nusantara Digital",
-      });
+      const client = await new CreateClient(clients, activity, tx).execute(
+        ctx!,
+        {
+          name: "PT Nusantara Digital",
+        },
+      );
       expect(client.code).toBe("NUSA");
 
       const { project, task } = await new SetUpFirstProject(
@@ -136,12 +143,34 @@ describe.skipIf(!url)("workspace & onboarding (integrasi)", () => {
         createdBy: user.user.id,
       });
 
-      await new RenameWorkspace(workspaces, tx).execute(ctx!, {
+      await new RenameWorkspace(workspaces, activity, tx).execute(ctx!, {
         name: "Studio Baru",
       });
       expect((await workspaces.findById(workspace.id))?.name).toBe(
         "Studio Baru",
       );
+
+      const logs = await executor(db)
+        .select({
+          entityType: schema.activityLog.entityType,
+          action: schema.activityLog.action,
+          actorId: schema.activityLog.actorId,
+        })
+        .from(schema.activityLog)
+        .where(eq(schema.activityLog.workspaceId, workspace.id));
+      expect(logs).toHaveLength(5);
+      expect(new Set(logs.map((log) => log.actorId))).toEqual(
+        new Set([user.user.id]),
+      );
+      expect(
+        logs.map((log) => `${log.entityType}.${log.action}`).sort(),
+      ).toEqual([
+        "client.created",
+        "project.created",
+        "task.created",
+        "workspace.created",
+        "workspace.updated",
+      ]);
     });
   }, 30_000);
 
@@ -149,9 +178,12 @@ describe.skipIf(!url)("workspace & onboarding (integrasi)", () => {
     await withUser(async (user) => {
       await createWorkspace.execute(user, { name: "Studio A" });
       const ctx = (await resolve.execute(user))!;
-      const client = await new CreateClient(clients, tx).execute(ctx, {
-        name: "Klien A",
-      });
+      const client = await new CreateClient(clients, activity, tx).execute(
+        ctx,
+        {
+          name: "Klien A",
+        },
+      );
 
       const otherWorkspace = crypto.randomUUID();
       expect(await clients.findById(otherWorkspace, client.id)).toBeNull();
