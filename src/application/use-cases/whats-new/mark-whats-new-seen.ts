@@ -1,6 +1,6 @@
 import type { UserPreferenceRepository } from "@/domain/repositories/user-preference-repository";
 import { hasUnseenVersion } from "@/domain/value-objects/app-version";
-import type { RequestContext } from "../../context/request-context";
+import type { UserContext } from "../../context/request-context";
 import {
   whatsNewVersionSchema,
   type WhatsNewVersionInput,
@@ -19,7 +19,7 @@ export class MarkWhatsNewSeen {
   ) {}
 
   async execute(
-    ctx: RequestContext,
+    ctx: UserContext,
     input: WhatsNewVersionInput,
   ): Promise<{ changed: boolean }> {
     const { latestVersion } = whatsNewVersionSchema.parse(input);

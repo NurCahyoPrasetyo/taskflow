@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 import { signInAction, type AuthFormState } from "../../actions/auth";
 import { Button } from "../atoms/button";
 import { FormField } from "../molecules/form-field";
 
-export function LoginForm({ next }: { next?: string }) {
+/**
+ * `hiddenFields` (misal input `next` dari URL) boleh dimuat belakangan di dalam Suspense
+ * sendiri, sehingga form yang sedang diisi tidak pernah diganti dan isiannya tidak hilang.
+ */
+export function LoginForm({ hiddenFields }: { hiddenFields?: ReactNode }) {
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
     signInAction,
     {},
@@ -14,7 +18,7 @@ export function LoginForm({ next }: { next?: string }) {
 
   return (
     <form action={formAction} noValidate className="flex flex-col gap-4">
-      {next ? <input type="hidden" name="next" value={next} /> : null}
+      {hiddenFields}
       {state.error ? (
         <p
           role="alert"

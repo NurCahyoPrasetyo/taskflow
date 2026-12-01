@@ -16,13 +16,40 @@ export class DrizzleUserPreferenceRepository implements UserPreferenceRepository
   }
 
   async saveLastSeenVersion(userId: string, version: string): Promise<void> {
-    // Upsert: user lama yang belum punya baris preferensi tetap bisa ditandai.
+    await this.upsert(userId, { lastSeenVersion: version });
+  }
+
+  async findDefaultWorkspaceId(userId: string): Promise<string | null> {
+    const [row] = await executor(this.db)
+      .select({ defaultWorkspaceId: userPreference.defaultWorkspaceId })
+      .from(userPreference)
+      .where(eq(userPreference.userId, userId));
+    return row?.defaultWorkspaceId ?? null;
+  }
+
+  async saveDefaultWorkspaceId(
+    userId: string,
+    workspaceId: string,
+  ): Promise<void> {
+    await this.upsert(userId, { defaultWorkspaceId: workspaceId });
+  }
+
+  // Upsert: user lama yang belum punya baris preferensi tetap bisa disimpan.
+  private async upsert(
+    userId: string,
+    values: Partial<
+      Pick<
+        typeof userPreference.$inferInsert,
+        "lastSeenVersion" | "defaultWorkspaceId"
+      >
+    >,
+  ) {
     await executor(this.db)
       .insert(userPreference)
-      .values({ userId, lastSeenVersion: version })
+      .values({ userId, ...values })
       .onConflictDoUpdate({
         target: userPreference.userId,
-        set: { lastSeenVersion: version, updatedAt: new Date() },
+        set: { ...values, updatedAt: new Date() },
       });
   }
 }

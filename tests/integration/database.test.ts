@@ -102,7 +102,11 @@ describe.skipIf(!url)("database (integrasi)", () => {
 
       const total = async (
         table:
-          typeof schema.client | typeof schema.project | typeof schema.task,
+          | typeof schema.role
+          | typeof schema.member
+          | typeof schema.client
+          | typeof schema.project
+          | typeof schema.task,
       ) => {
         const [row] = await tx
           .select({ value: count() })
@@ -110,9 +114,11 @@ describe.skipIf(!url)("database (integrasi)", () => {
           .where(eq(table.workspaceId, DEMO_WORKSPACE_ID));
         return row!.value;
       };
+      expect(await total(schema.role)).toBe(3);
+      expect(await total(schema.member)).toBe(1);
       expect(await total(schema.client)).toBe(2);
       expect(await total(schema.project)).toBe(3);
       expect(await total(schema.task)).toBe(10);
     });
-  });
+  }, 30_000);
 });

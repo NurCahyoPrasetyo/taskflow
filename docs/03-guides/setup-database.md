@@ -86,7 +86,7 @@ npm run db:seed                        # data contoh (hanya dev, aman dijalankan
 npm run test                           # termasuk test integrasi ke DATABASE_URL
 ```
 
-Seed membuat user `demo@taskflow.local` (tidak bisa login), workspace `demo`, 2 client, 3 project, dan 10 task dengan ID tetap, sehingga menjalankan ulang tidak menambah duplikat. Test integrasi berjalan di dalam transaksi yang dibatalkan, jadi aman ke database dev.
+Seed membuat user `demo@taskflow.local` (tidak bisa login), workspace `demo` beserta role bawaan Owner/Admin/Member dan keanggotaan Owner, 2 client, 3 project, dan 10 task dengan ID tetap, sehingga menjalankan ulang tidak menambah duplikat. Test integrasi berjalan di dalam transaksi yang dibatalkan, jadi aman ke database dev.
 
 Aturan:
 

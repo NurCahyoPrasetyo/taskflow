@@ -33,6 +33,7 @@ Aturan ini dicek oleh `npm run lint` (konfigurasi di `eslint.config.mjs`):
 src/
 ├─ app/                          # Next.js App Router (tipis)
 │  ├─ (auth)/login, register, invite/[token]
+│  ├─ (onboarding)/onboarding, onboarding/client, onboarding/project
 │  ├─ (app)/today, projects/[slug], board, calendar, reports,
 │  │       clients, activity, whats-new, settings/(members|roles|labels|data)
 │  └─ api/auth/[...all]/route.ts # Better Auth handler
@@ -40,12 +41,13 @@ src/
 ├─ domain/
 │  ├─ entities/                  # task.ts, project.ts, client.ts, member.ts, role.ts
 │  ├─ value-objects/             # task-status.ts, priority.ts, permission.ts
-│  ├─ errors/                    # DomainError, NotFoundError, ForbiddenError
+│  ├─ errors/                    # DomainError, NotFoundError, ForbiddenError, ConflictError
 │  └─ repositories/              # interface: TaskRepository, UserPreferenceRepository, ...
 ├─ application/
-│  ├─ context/                   # RequestContext (user + sesi; workspace & permission menyusul)
+│  ├─ context/                   # UserContext (user + sesi), RequestContext (+ workspace & permission)
 │  ├─ ports/                     # AuthService, ActivityLogger, Clock, IdGenerator, TransactionRunner
 │  ├─ use-cases/<modul>/         # create-task.ts, whats-new/mark-whats-new-seen.ts, ...
+│  ├─ testing/                   # repository palsu di memori untuk test use case
 │  └─ dto/                       # skema Zod input/output
 ├─ infrastructure/
 │  ├─ db/                        # schema.ts, client.ts, drizzle-transaction-runner.ts, seed.ts, migrations/
@@ -65,7 +67,7 @@ src/
 ├─ proxy.ts                      # cek cookie sesi (optimistis), redirect ke /login
 └─ lib/
    ├─ container.ts               # wiring use case + repository + AuthService
-   ├─ request-context.ts         # getRequestContext() untuk halaman (app) dan server action
+   ├─ request-context.ts         # getUserContext() / getRequestContext() untuk halaman dan server action
    ├─ routes.ts                  # path publik, redirect aman setelah login
    └─ utils/                     # cn() dan helper umum
 tests/
@@ -132,11 +134,26 @@ Server action di `presentation/actions` hanya: ambil sesi → bangun `ctx` → p
 Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain memakai port `AuthService`.
 
 - `src/proxy.ts` (Next.js 16, pengganti middleware) hanya mengecek **ada/tidaknya cookie sesi** untuk semua path kecuali yang publik (`/`, `/login`, `/register`, `/invite/*`, `/api/*`, file statis), lalu mengarahkan ke `/login?next=<path>`. Tidak ada query database di proxy. `proxy.ts` berada di luar elemen boundaries sehingga boleh import `infrastructure/auth/session-cookie`.
-- Validasi sesi sebenarnya: `getRequestContext()` di `lib/request-context.ts` (di-`cache` per request). Layout `(app)` memanggilnya di dalam `<Suspense>` dan **setiap server action wajib memanggilnya sendiri**; tanpa sesi valid → redirect `/login`.
+- Validasi sesi sebenarnya: `getUserContext()` / `getRequestContext()` di `lib/request-context.ts` (di-`cache` per request). Layout `(app)` memanggilnya di dalam `<Suspense>` dan **setiap server action wajib memanggilnya sendiri**; tanpa sesi valid → redirect `/login`.
 - Karena `cacheComponents` aktif, komponen yang membaca sesi harus berada di dalam `<Suspense>` miliknya sendiri di halaman (layout `(app)` tidak ikut dirender ulang saat navigasi antar-halaman di dalamnya).
 - Daftar/masuk/keluar lewat server action (`presentation/actions/auth.ts`) yang memanggil `AuthService`; cookie sesi ditulis plugin `nextCookies`. Error Better Auth dipetakan ke `AuthenticationError(reason)` di infrastructure, lalu ke pesan ramah di `presentation/errors/auth-message.ts`.
 - Parameter `next` setelah login hanya menerima path internal (`safeRedirectPath`) agar tidak bisa dipakai untuk open redirect.
-- Pencatatan login/logout ke log aktivitas menyusul di T-07 (butuh workspace dari T-06).
+- Pencatatan login/logout ke log aktivitas menyusul di T-07.
+- Form yang menunggu data request (misal `?next=` di halaman Masuk) tidak dipakai sebagai fallback `<Suspense>`: fallback diganti elemen baru saat data siap sehingga isian pengguna hilang. Tunda bagian kecilnya saja (input tersembunyi) atau pakai spinner sebagai fallback.
+
+## Workspace & onboarding
+
+- Konteks dua tingkat di `application/context/request-context.ts`:
+  - `UserContext`: `user` + `session`. Dipakai use case yang berjalan sebelum ada workspace (`CreateWorkspace`) dan What's New.
+  - `RequestContext`: `UserContext` + `workspaceId`, `workspaceName`, `memberId`, `roleId`, `permissions`, `can()`, `require()`. Dibuat `createRequestContext()` dari keanggotaan aktif.
+- `ResolveRequestContext` memilih workspace: `user_preference.default_workspace_id` bila user anggota aktif di sana, selain itu workspace yang paling awal ia ikuti. Null → belum onboarding.
+- `getRequestContext()` (lib) mengarahkan user tanpa workspace ke `/onboarding`; `getUserContext()` hanya butuh sesi (dipakai layout dan langkah 1 onboarding).
+- **Semua query data workspace memakai `ctx.workspaceId`**, bukan nilai dari input; repository menerima `workspaceId` sebagai argumen pertama dan data milik workspace lain diperlakukan sebagai tidak ada (`NotFoundError`). Skema Zod tidak punya field `workspaceId`, jadi nilai dari form ikut terbuang.
+- Onboarding (route group `(onboarding)`, di luar `AppShell`): 1) nama workspace → `CreateWorkspace` membuat workspace, role bawaan Owner/Admin/Member, member Owner, dan `default_workspace_id` dalam satu transaksi; 2) client pertama → `CreateClient`; 3) project + tugas pertama → `SetUpFirstProject` (memanggil `CreateProject` dan `CreateTask` dalam satu transaksi). Langkah 2 dan 3 bisa dilewati; semuanya berakhir di Hari Ini. Client dari langkah 2 dibawa lewat `?client=` dan divalidasi ulang oleh use case.
+- Daftar akun mengarah langsung ke `/onboarding`; satu user hanya membuat satu workspace (MVP), workspace kedua ditolak `ConflictError`.
+- Slug workspace unik global: dicek lebih dulu, lalu insert `ON CONFLICT (slug) DO NOTHING`; bila keduluan pendaftar lain, use case mencoba slug berikutnya (`nama-2`, ...). Slug project unik per workspace; kode client kosong dibuat dari nama (`PT Nusantara` → `NUSA`, bentrok → `NUSA2`).
+- Pengaturan → Workspace: `RenameWorkspace` (permission `workspace.manage`); slug tidak ikut berubah. Nama workspace tampil di sidebar dan disegarkan dengan `refresh()`.
+- Use case workspace, client, project, dan task di T-06 belum menulis log aktivitas; dipasang di T-07.
 
 ## Log aktivitas
 
@@ -149,8 +166,9 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 
 ## Permission
 
-- Kode permission didefinisikan di `domain/value-objects/permission.ts` (contoh `client.manage`, `project.view_all`, `task.delete_any`, `data.transfer`, `activity.view_all`).
-- `RequestContext.require(code)` dipakai di use case; UI hanya menyembunyikan tombol sebagai kenyamanan.
+- Kode permission didefinisikan di `domain/value-objects/permission.ts`: `workspace.manage`, `member.manage`, `client.manage`, `project.manage`, `project.view_all`, `task.create`, `task.update`, `task.delete_any`, `report.view_all`, `data.transfer`, `activity.view_all`.
+- Role bawaan (`SYSTEM_ROLES` di `domain/entities/role.ts`) dibuat untuk setiap workspace baru: Owner dan Admin semua permission, Member `project.view_all`, `task.create`, `task.update`. `effectivePermissions()` membuat Owner bawaan selalu punya semua permission dan membuang kode yang tidak dikenal.
+- `RequestContext.require(code)` dipakai di use case (melempar `ForbiddenError`); UI memakai `ctx.can(code)` hanya untuk menyembunyikan/mengunci kontrol sebagai kenyamanan.
 - Query daftar project/task menerapkan filter `project_member` bila user tidak punya `project.view_all`.
 
 ## Export & import
@@ -165,9 +183,9 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 | Tingkat | Isi saat ini | Aturan |
 | --- | --- | --- |
 | Atoms | shadcn/ui (`Button`, `Input`, `Textarea`, `Checkbox`, `Badge`, `Avatar`, `Kbd`, `Spinner`, `DropdownMenu`, `AlertDialog`, `Sheet`, `Toaster`, ...) + `Icon` | Tanpa logika bisnis |
-| Molecules | `FormField`, `StatusPill`, `PriorityBadge`, `SearchBox`, `EmptyState`, `ConfirmDialog`, `WhatsNewEntryCard` | Data lewat props, tidak memanggil server action |
-| Organisms | `Sidebar`, `Header`, `UserMenu`, `MarkWhatsNewSeen`, form auth | Boleh memanggil server action |
-| Templates | `AppShell`, `PageLayout`, `ComingSoonPage` | Kerangka tanpa data; isi lewat props/slot |
+| Molecules | `FormField`, `FormAlert`, `StatusPill`, `PriorityBadge`, `SearchBox`, `EmptyState`, `ConfirmDialog`, `WhatsNewEntryCard`, `OnboardingSteps` | Data lewat props, tidak memanggil server action |
+| Organisms | `Sidebar`, `Header`, `UserMenu`, `MarkWhatsNewSeen`, form auth, form onboarding, `WorkspaceNameForm` | Boleh memanggil server action |
+| Templates | `AppShell`, `PageLayout`, `ComingSoonPage`, `OnboardingLayout` | Kerangka tanpa data; isi lewat props/slot |
 
 - Layout `(app)` membungkus semua halaman dengan `AppShell`: sidebar (desktop) atau laci `Sheet` (HP, < 768 px), bar atas berisi `UserMenu`, dan footer versi dari `package.json`. Data user untuk header diambil di layout dalam `<Suspense>` sendiri.
 - `Sidebar` membaca menu aktif dengan `usePathname` di dalam `<Suspense>` (fallback tanpa menu aktif), karena dengan `cacheComponents` hook itu bisa menunda render di route berparameter dinamis.
@@ -184,7 +202,8 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 
 ## Error & UX
 
-- Error domain dipetakan ke pesan bahasa awam di presentation ("Kamu tidak punya akses untuk menghapus task ini").
+- Error domain dipetakan ke pesan bahasa awam di presentation ("Kamu tidak punya akses untuk menghapus task ini"): `presentation/errors/domain-message.ts` untuk `ForbiddenError`/`NotFoundError`; error khusus form (misal `ConflictError` kode client) ditangani action sebagai pesan per field.
+- Helper form server action (`FormState`, `fieldErrorsOf`, `formText`) ada di `presentation/actions/form-state.ts` (bukan file `"use server"`).
 - Mutasi di client memakai optimistic update + toast dengan tombol **Urungkan** (memanggil use case kebalikan, mis. restore). Pakai `useUndoToast()` dari `presentation/hooks` (durasi 5 detik).
 - Dialog konfirmasi (`ConfirmDialog`) hanya untuk aksi yang tidak bisa diurungkan, misal hapus permanen.
 

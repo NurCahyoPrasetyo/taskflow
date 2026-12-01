@@ -1,5 +1,9 @@
 export const LOGIN_PATH = "/login";
 export const REGISTER_PATH = "/register";
+/** Onboarding 3 langkah untuk user yang belum punya workspace. */
+export const ONBOARDING_PATH = "/onboarding";
+export const ONBOARDING_CLIENT_PATH = "/onboarding/client";
+export const ONBOARDING_PROJECT_PATH = "/onboarding/project";
 /** Halaman pertama setelah masuk. */
 export const APP_HOME_PATH = "/today";
 

@@ -23,6 +23,16 @@ export class ForbiddenError extends DomainError {
   }
 }
 
+/** Data bentrok dengan yang sudah ada, misal kode client dipakai dua kali. */
+export class ConflictError extends DomainError {
+  constructor(
+    readonly entity: string,
+    readonly field: string,
+  ) {
+    super(`${entity} ${field} already exists`, "conflict");
+  }
+}
+
 export const AUTHENTICATION_FAILURES = [
   "invalid_credentials",
   "email_taken",

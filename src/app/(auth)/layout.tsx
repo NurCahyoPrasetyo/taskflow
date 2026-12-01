@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { getOptionalRequestContext } from "@/lib/request-context";
+import { getOptionalUserContext } from "@/lib/request-context";
 import { APP_HOME_PATH } from "@/lib/routes";
 
 async function RedirectIfSignedIn() {
-  if (await getOptionalRequestContext()) redirect(APP_HOME_PATH);
+  if (await getOptionalUserContext()) redirect(APP_HOME_PATH);
   return null;
 }
 

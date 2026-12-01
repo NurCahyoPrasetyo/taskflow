@@ -44,20 +44,33 @@ export function activeNavHref(pathname: string): string | null {
 type SidebarProps = {
   /** Ada pembaruan What's New yang belum dibuka: tampilkan titik di menunya. */
   hasUnseenWhatsNew?: boolean;
+  /** Nama workspace aktif di bawah logo; kosong selama masih dimuat. */
+  workspaceName?: string;
 };
 
 export function SidebarNav({
   activeHref,
   hasUnseenWhatsNew = false,
+  workspaceName,
 }: SidebarProps & { activeHref?: string | null }) {
   return (
     <div className="flex h-full flex-col gap-4 p-3">
-      <Link
-        href={APP_HOME_PATH}
-        className="px-2 pt-1 text-lg font-semibold tracking-tight"
-      >
-        TaskFlow
-      </Link>
+      <div className="flex flex-col px-2 pt-1">
+        <Link
+          href={APP_HOME_PATH}
+          className="text-lg font-semibold tracking-tight"
+        >
+          TaskFlow
+        </Link>
+        {workspaceName ? (
+          <p
+            data-testid="workspace-name"
+            className="truncate text-xs text-muted-foreground"
+          >
+            {workspaceName}
+          </p>
+        ) : null}
+      </div>
       <nav aria-label="Menu utama">
         <ul className="flex flex-col gap-0.5">
           {NAV_ITEMS.map(({ href, label, icon }) => {

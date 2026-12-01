@@ -17,6 +17,29 @@ export type WhatsNewEntry = {
 // Entri terbaru di atas. Aturan isi: docs/03-guides/conventions.md#whats-new-untuk-pengguna
 export const whatsNew: WhatsNewEntry[] = [
   {
+    version: "0.6.0",
+    date: "2026-11-30",
+    title: "Workspace dan panduan awal",
+    items: [
+      {
+        type: "baru",
+        text: "Setelah daftar, kamu dipandu 3 langkah singkat: beri nama workspace, tambah client pertama, lalu buat project dan tugas pertama.",
+      },
+      {
+        type: "baru",
+        text: "Langkah client dan project boleh dilewati dan diisi nanti.",
+      },
+      {
+        type: "baru",
+        text: "Ubah nama workspace kapan saja di menu Pengaturan; namanya tampil di menu samping.",
+      },
+      {
+        type: "perbaikan",
+        text: "Isian di halaman Masuk tidak lagi hilang saat halaman baru selesai dimuat.",
+      },
+    ],
+  },
+  {
     version: "0.5.0",
     date: "2026-11-30",
     title: "Kabar pembaruan",

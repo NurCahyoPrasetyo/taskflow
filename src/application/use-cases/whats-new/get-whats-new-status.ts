@@ -1,6 +1,6 @@
 import type { UserPreferenceRepository } from "@/domain/repositories/user-preference-repository";
 import { hasUnseenVersion } from "@/domain/value-objects/app-version";
-import type { RequestContext } from "../../context/request-context";
+import type { UserContext } from "../../context/request-context";
 import {
   whatsNewVersionSchema,
   type WhatsNewStatus,
@@ -12,7 +12,7 @@ export class GetWhatsNewStatus {
   constructor(private readonly preferences: UserPreferenceRepository) {}
 
   async execute(
-    ctx: RequestContext,
+    ctx: UserContext,
     input: WhatsNewVersionInput,
   ): Promise<WhatsNewStatus> {
     const { latestVersion } = whatsNewVersionSchema.parse(input);

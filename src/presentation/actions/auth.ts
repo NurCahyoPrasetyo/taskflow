@@ -1,12 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import type { z } from "zod";
 import { signInSchema, signUpSchema } from "@/application/dto/auth";
 import { AuthenticationError } from "@/domain/errors/domain-error";
 import { getAuthService } from "@/lib/container";
-import { APP_HOME_PATH, LOGIN_PATH, safeRedirectPath } from "@/lib/routes";
+import { LOGIN_PATH, ONBOARDING_PATH, safeRedirectPath } from "@/lib/routes";
 import { authFailureMessage } from "../errors/auth-message";
+import { fieldErrorsOf, formText as text } from "./form-state";
 
 export type AuthFormState = {
   /** Pesan untuk seluruh form, misal email/kata sandi tidak cocok. */
@@ -15,22 +15,6 @@ export type AuthFormState = {
   /** Nilai yang diketik pengguna (tanpa kata sandi) agar form tidak kosong lagi. */
   values?: { name?: string; email?: string };
 };
-
-function fieldErrorsOf(error: z.ZodError): AuthFormState["fieldErrors"] {
-  const result: AuthFormState["fieldErrors"] = {};
-  for (const issue of error.issues) {
-    const field = issue.path[0] as keyof NonNullable<
-      AuthFormState["fieldErrors"]
-    >;
-    result[field] ??= issue.message;
-  }
-  return result;
-}
-
-function text(formData: FormData, name: string): string {
-  const value = formData.get(name);
-  return typeof value === "string" ? value : "";
-}
 
 async function attempt(
   work: () => Promise<void>,
@@ -87,7 +71,8 @@ export async function signUpAction(
   const failed = await attempt(() => auth.signUp(parsed.data), values);
   if (failed) return failed;
 
-  redirect(APP_HOME_PATH);
+  // User baru belum punya workspace: langsung ke onboarding.
+  redirect(ONBOARDING_PATH);
 }
 
 export async function signOutAction(): Promise<void> {

@@ -4,6 +4,32 @@ Semua perubahan penting dicatat di file ini. Format mengikuti [Keep a Changelog]
 
 ## [Belum dirilis]
 
+## [0.6.0] - 2026-11-30
+
+### Ditambahkan
+
+- Onboarding 3 langkah di route group `(onboarding)`: nama workspace (`/onboarding`) → client pertama (`/onboarding/client`) → project & tugas pertama (`/onboarding/project`); langkah 2 dan 3 bisa dilewati dan semuanya berakhir di Hari Ini (T-06).
+- Use case `CreateWorkspace` (workspace + role bawaan Owner/Admin/Member + member Owner + `default_workspace_id` dalam satu transaksi), `ResolveRequestContext`, `RenameWorkspace`, `CreateClient`, `CreateProject`, `CreateTask`, dan `SetUpFirstProject` (T-06).
+- `RequestContext` berisi `workspaceId`, `workspaceName`, `memberId`, `roleId`, `permissions`, `can()`, dan `require()`; `UserContext` untuk use case sebelum ada workspace (T-06).
+- Kode permission di `domain/value-objects/permission.ts`, role bawaan `SYSTEM_ROLES` dan `effectivePermissions()` (Owner bawaan selalu punya semua permission) (T-06).
+- `slugify`/`slugCandidate`, kode client otomatis dari nama (`PT Nusantara` → `NUSA`), dan `ConflictError` di domain (T-06).
+- Repository Drizzle workspace, role, member, client, project, task; `UserPreferenceRepository` kini membaca/menyimpan `default_workspace_id` (T-06).
+- Halaman Pengaturan → Workspace untuk mengubah nama workspace (permission `workspace.manage`); nama workspace tampil di sidebar (T-06).
+- Molecules `FormAlert` dan `OnboardingSteps`, template `OnboardingLayout`, helper form `presentation/actions/form-state.ts`, dan pemetaan pesan `domain-message.ts` (T-06).
+- Test unit domain (role, slug, kode client), use case dengan repository palsu di memori (termasuk bukti semua query memakai `workspace_id` dari konteks), test integrasi onboarding lengkap, dan e2e onboarding + ubah nama workspace (T-06).
+
+### Diubah
+
+- Daftar akun kini diarahkan ke `/onboarding`; halaman `(app)` dan server action mengarahkan user yang belum punya workspace ke onboarding (T-06).
+- Use case What's New memakai `UserContext` (T-06).
+- Seed demo membuat role bawaan dan keanggotaan Owner untuk user demo (T-06).
+- Teardown e2e menghapus workspace milik user e2e sebelum user-nya; e2e memakai helper bersama `tests/e2e/helpers.ts` (T-06).
+
+### Diperbaiki
+
+- Halaman Masuk: isian email/kata sandi bisa hilang bila diketik sebelum parameter `next` selesai dibaca, karena seluruh form dipakai sebagai fallback `Suspense`; kini hanya input tersembunyi `next` yang ditunda (T-06).
+- Dua orang yang membuat workspace dengan nama sama pada saat bersamaan tidak lagi gagal karena slug bentrok; slug berikutnya dipakai otomatis (T-06).
+
 ## [0.5.0] - 2026-11-30
 
 ### Ditambahkan

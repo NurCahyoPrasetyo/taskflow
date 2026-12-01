@@ -4,11 +4,15 @@ import { LoginForm } from "@/presentation/components/organisms/login-form";
 
 export const metadata: Metadata = { title: "Masuk · TaskFlow" };
 
-async function LoginFormWithNext({
+// Hanya input tersembunyi ini yang menunggu searchParams; form-nya langsung tampil dan
+// tidak diganti saat `next` selesai dibaca.
+async function NextField({
   searchParams,
 }: Pick<PageProps<"/login">, "searchParams">) {
   const { next } = await searchParams;
-  return <LoginForm next={typeof next === "string" ? next : undefined} />;
+  return typeof next === "string" ? (
+    <input type="hidden" name="next" value={next} />
+  ) : null;
 }
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
@@ -20,9 +24,13 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           Masuk untuk melihat pekerjaanmu hari ini.
         </p>
       </div>
-      <Suspense fallback={<LoginForm />}>
-        <LoginFormWithNext searchParams={searchParams} />
-      </Suspense>
+      <LoginForm
+        hiddenFields={
+          <Suspense>
+            <NextField searchParams={searchParams} />
+          </Suspense>
+        }
+      />
     </div>
   );
 }

@@ -210,6 +210,8 @@ Tabel `user` dibuat di T-02 (kolom inti Better Auth) karena banyak tabel bisnis 
 
 Baris `user_preference` dibuat otomatis lewat hook Better Auth `databaseHooks.user.create.after` setiap ada user baru.
 
+Workspace dibuat saat onboarding (T-06) bersama tiga baris `role` bawaan (`Owner`, `Admin`, `Member`, `is_system = true`) dan satu baris `member` Owner untuk pembuatnya; `user_preference.default_workspace_id` diisi workspace tersebut. Isi `role.permissions` bawaan mengikuti `SYSTEM_ROLES` di `src/domain/entities/role.ts`. Seed demo memakai pola yang sama.
+
 Skema di kode: `src/infrastructure/db/schema.ts`; migrasi: `src/infrastructure/db/migrations`.
 
 ## Catatan desain

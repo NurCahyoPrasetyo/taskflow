@@ -59,7 +59,7 @@ npm run dev                     # buka http://localhost:3000
 
 Panduan koneksi database dan env var ada di [setup database](docs/03-guides/setup-database.md).
 
-Sebelum menjalankan e2e pertama kali, pasang browser Playwright: `npx playwright install chromium`. E2E login/daftar memakai database dev dari `.env.local`; user buatan test (`@e2e.taskflow.test`) dihapus otomatis setelah test selesai.
+Sebelum menjalankan e2e pertama kali, pasang browser Playwright: `npx playwright install chromium`. E2E login/daftar memakai database dev dari `.env.local`; user buatan test (`@e2e.taskflow.test`) beserta workspace miliknya dihapus otomatis setelah test selesai.
 
 ### Script npm
 

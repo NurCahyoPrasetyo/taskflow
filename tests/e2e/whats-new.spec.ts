@@ -1,16 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { latestWhatsNewVersion } from "../../src/content/whats-new";
-import { E2E_EMAIL_DOMAIN } from "./e2e-users";
+import { registerAndOpenApp } from "./helpers";
 
 // Butuh database dev (DATABASE_URL di .env.local). User e2e dihapus di global-teardown.ts.
 test("badge What's New hilang setelah halamannya dibuka", async ({ page }) => {
-  const email = `e2e-news-${Date.now()}-${test.info().workerIndex}@${E2E_EMAIL_DOMAIN}`;
-  await page.goto("/register");
-  await page.getByLabel("Nama").fill("Rina Kabar");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Kata sandi").fill("rahasia-e2e-123");
-  await page.getByRole("button", { name: "Daftar" }).click();
-  await expect(page).toHaveURL(/\/today$/);
+  await registerAndOpenApp(page, { name: "Rina Kabar", prefix: "news" });
 
   const nav = page.getByRole("navigation", { name: "Menu utama" });
   const badge = nav.getByTestId("whats-new-badge");

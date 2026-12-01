@@ -1,20 +1,12 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import packageJson from "../../package.json";
-import { E2E_EMAIL_DOMAIN } from "./e2e-users";
+import { registerAndOpenApp } from "./helpers";
 
 // Butuh database dev (DATABASE_URL di .env.local). User e2e dihapus di global-teardown.ts.
-async function registerAndOpenApp(page: Page) {
-  const email = `e2e-shell-${Date.now()}-${test.info().workerIndex}@${E2E_EMAIL_DOMAIN}`;
-  await page.goto("/register");
-  await page.getByLabel("Nama").fill("Sari Shell");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Kata sandi").fill("rahasia-e2e-123");
-  await page.getByRole("button", { name: "Daftar" }).click();
-  await expect(page).toHaveURL(/\/today$/);
-}
+const user = { name: "Sari Shell", prefix: "shell" };
 
 test("sidebar, footer versi, dan ganti tema", async ({ page }) => {
-  await registerAndOpenApp(page);
+  await registerAndOpenApp(page, user);
 
   const nav = page.getByRole("navigation", { name: "Menu utama" });
   await expect(nav.getByRole("link", { name: "Hari Ini" })).toHaveAttribute(
@@ -53,7 +45,7 @@ test.describe("di HP", () => {
   test("menu dibuka dari tombol dan tertutup setelah memilih", async ({
     page,
   }) => {
-    await registerAndOpenApp(page);
+    await registerAndOpenApp(page, user);
 
     await expect(
       page.getByRole("navigation", { name: "Menu utama" }),

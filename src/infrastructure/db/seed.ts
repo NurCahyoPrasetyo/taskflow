@@ -1,9 +1,12 @@
 // Data contoh untuk database dev. ID tetap + onConflictDoNothing membuat seed aman dijalankan ulang.
+import { OWNER_ROLE_NAME, SYSTEM_ROLES } from "../../domain/entities/role";
 import type { TaskStatus } from "../../domain/value-objects/task-status";
 import type { DbExecutor } from "./client";
 import {
   client,
+  member,
   project,
+  role,
   task,
   user,
   userPreference,
@@ -127,6 +130,23 @@ export async function seedDemoData(db: DbExecutor) {
       name: "Workspace Demo",
       slug: "demo",
       ownerId: DEMO_USER_ID,
+    })
+    .onConflictDoNothing();
+
+  const roles = SYSTEM_ROLES.map((draft, i) => ({
+    ...draft,
+    id: seedId(11 + i),
+    workspaceId: DEMO_WORKSPACE_ID,
+  }));
+  await db.insert(role).values(roles).onConflictDoNothing();
+
+  await db
+    .insert(member)
+    .values({
+      id: seedId(21),
+      workspaceId: DEMO_WORKSPACE_ID,
+      userId: DEMO_USER_ID,
+      roleId: roles.find((r) => r.name === OWNER_ROLE_NAME)!.id,
     })
     .onConflictDoNothing();
 

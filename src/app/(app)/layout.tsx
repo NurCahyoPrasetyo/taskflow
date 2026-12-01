@@ -7,7 +7,8 @@ import { Sidebar } from "@/presentation/components/organisms/sidebar";
 import { AppShell } from "@/presentation/components/templates/app-shell";
 import packageJson from "../../../package.json";
 
-// Semua halaman (app) hanya untuk user yang sudah masuk; tanpa sesi valid diarahkan ke /login.
+// Semua halaman (app) hanya untuk user yang sudah masuk dan punya workspace; tanpa sesi valid
+// diarahkan ke /login, belum punya workspace diarahkan ke /onboarding.
 async function RequireSession({ children }: { children: React.ReactNode }) {
   await getRequestContext();
   return children;
@@ -28,7 +29,13 @@ const hasUnseenWhatsNew = cache(async () => {
 });
 
 async function SidebarWithUpdates() {
-  return <Sidebar hasUnseenWhatsNew={await hasUnseenWhatsNew()} />;
+  const [{ workspaceName }, hasUnseen] = await Promise.all([
+    getRequestContext(),
+    hasUnseenWhatsNew(),
+  ]);
+  return (
+    <Sidebar hasUnseenWhatsNew={hasUnseen} workspaceName={workspaceName} />
+  );
 }
 
 export default function AppLayout({ children }: LayoutProps<"/">) {

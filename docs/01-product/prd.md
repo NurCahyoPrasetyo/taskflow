@@ -148,6 +148,7 @@ Permission default role bawaan (bisa diubah, kecuali Owner):
 
 | Permission | Owner | Admin | Member |
 | --- | --- | --- | --- |
+| Ubah pengaturan workspace (nama) | ✓ | ✓ | |
 | Kelola anggota & role | ✓ | ✓ | |
 | Kelola master data Client | ✓ | ✓ | |
 | Buat & kelola Project | ✓ | ✓ | |
@@ -245,7 +246,7 @@ Tampilan harus bisa dipakai tanpa penjelasan: satu halaman, satu tujuan, satu to
 - **Warna punya arti**: merah = terlambat/P0, kuning = tertahan, hijau = selesai; selalu disertai teks atau ikon, bukan warna saja.
 - **Aman salah klik**: setiap hapus/pindah status ada toast "Urungkan" selama 5 detik; tidak ada dialog konfirmasi berlapis.
 - **Empty state yang membimbing**: halaman kosong berisi penjelasan singkat + tombol aksi ("Belum ada project. Buat project pertama").
-- **Onboarding 3 langkah**: buat klien → buat project → tambah task pertama; opsi impor list.txt.
+- **Onboarding 3 langkah**: nama workspace → client pertama → project & tugas pertama (langkah 2 dan 3 bisa dilewati), lalu masuk ke Hari Ini; opsi impor list.txt menyusul (T-21).
 - **Pengguna mahir tetap cepat**: shortcut keyboard dan sintaks quick add (`!p1 #bug`) tersedia, tetapi tidak wajib diketahui.
 - **Konsisten dan lapang**: font 14–16 px, jarak lega, maksimal 3 warna aksen, mode terang dan gelap.
 

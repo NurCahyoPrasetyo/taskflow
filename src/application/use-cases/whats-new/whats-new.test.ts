@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { UserPreferenceRepository } from "@/domain/repositories/user-preference-repository";
-import type { RequestContext } from "../../context/request-context";
+import type { UserContext } from "../../context/request-context";
 import type { TransactionRunner } from "../../ports/transaction-runner";
 import { GetWhatsNewStatus } from "./get-whats-new-status";
 import { MarkWhatsNewSeen } from "./mark-whats-new-seen";
@@ -17,11 +17,17 @@ class FakePreferences implements UserPreferenceRepository {
     this.saved.push({ userId, version });
     this.lastSeen.set(userId, version);
   }
+
+  async findDefaultWorkspaceId() {
+    return null;
+  }
+
+  async saveDefaultWorkspaceId() {}
 }
 
 const directTx: TransactionRunner = { run: (work) => work() };
 
-const ctx: RequestContext = {
+const ctx: UserContext = {
   user: { id: "user-1", name: "Sari", email: "sari@contoh.id" },
   session: { id: "session-1", expiresAt: new Date("2026-12-30") },
 };
