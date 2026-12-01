@@ -4,6 +4,22 @@ Semua perubahan penting dicatat di file ini. Format mengikuti [Keep a Changelog]
 
 ## [Belum dirilis]
 
+## [0.8.0] - 2026-12-01
+
+### Ditambahkan
+
+- Halaman Pengaturan → Role (`/settings/roles`): tabel centang permission per role yang disimpan sekaligus, buat role custom, ganti nama, dan hapus role custom; kolom Owner terkunci (T-08).
+- Use case `ListRoles`, `CreateRole`, `RenameRole`, `UpdateRolePermissions`, dan `DeleteRole` (permission `member.manage`); setiap perubahan role tercatat di log aktivitas dengan `entity_type = role` (T-08).
+- Aturan role di domain: `isOwnerRole`, `assertPermissionsEditable` (Owner tidak bisa diubah), `assertRenamable` (nama role bawaan tetap), `assertDeletable` (role bawaan dan role yang dipakai anggota/undangan tertunda tidak bisa dihapus), dengan error `ProtectedRoleError` dan `RoleInUseError` (T-08).
+- Filter project per permission: `ProjectVisibility` + `projectVisibility(ctx)`; tanpa `project.view_all` query project hanya mengembalikan project tempat user menjadi `project_member` (T-08).
+- Halaman Project sederhana (`/projects`) dan menu Project di sidebar; use case `ListProjects` (T-08).
+- Test permission setiap role bawaan per kode, test use case role dan visibilitas project, test komponen tabel role, test integrasi repository role/project, dan e2e matikan `project.view_all` untuk Member serta kelola role custom (T-08).
+
+### Diubah
+
+- `RoleRepository` dan `ProjectRepository` diperluas (`list`, `findById`, `usage`, dst.); `ProjectRepository.findById` kini menerima visibilitas, sehingga `CreateTask` menolak project yang tidak boleh dilihat user (T-08).
+- `InMemoryStore.addWorkspace` membuat tiga role bawaan; tambahan `addMember` dan `contextOf` untuk test (T-08).
+
 ## [0.7.0] - 2026-12-01
 
 ### Ditambahkan

@@ -34,7 +34,7 @@ src/
 ├─ app/                          # Next.js App Router (tipis)
 │  ├─ (auth)/login, register, invite/[token]
 │  ├─ (onboarding)/onboarding, onboarding/client, onboarding/project
-│  ├─ (app)/today, projects/[slug], board, calendar, reports,
+│  ├─ (app)/today, projects, projects/[slug], board, calendar, reports,
 │  │       clients, activity, whats-new, settings/(members|roles|labels|data)
 │  └─ api/auth/[...all]/route.ts # Better Auth handler
 │  └─ api/export/route.ts        # streaming export
@@ -158,7 +158,7 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 ## Log aktivitas
 
 - Port `ActivityLogger.log(actor, entry)` di `application/ports/activity-logger.ts`; implementasi `DrizzleActivityLogger` menulis lewat `executor(db)` sehingga ikut transaksi `TransactionRunner` yang sedang berjalan: mutasi gagal → log batal, log gagal → mutasi batal (dibuktikan `tests/integration/activity-log.test.ts`).
-- Wajib dipanggil di setiap use case yang mengubah data, di dalam `tx.run` yang sama. Review PR/task menolak use case mutasi tanpa log. Saat ini: `CreateWorkspace`, `RenameWorkspace`, `CreateClient`, `CreateProject`, `CreateTask` (`SetUpFirstProject` lewat use case di dalamnya).
+- Wajib dipanggil di setiap use case yang mengubah data, di dalam `tx.run` yang sama. Review PR/task menolak use case mutasi tanpa log. Saat ini: `CreateWorkspace`, `RenameWorkspace`, `CreateClient`, `CreateProject`, `CreateTask` (`SetUpFirstProject` lewat use case di dalamnya), `CreateRole`, `RenameRole`, `UpdateRolePermissions`, `DeleteRole`.
 - `actor` = `{ workspaceId, user }`; `RequestContext` memenuhinya. Use case sebelum ada workspace (`CreateWorkspace`) memakai workspace yang baru dibuat.
 - `entry` = `entityType`, `entityId`, `action`, `entityLabel` (nama yang mudah dikenali untuk kalimat), `changes`. Nilai `entityType`/`action` yang sah ada di `domain/entities/activity.ts` (`ACTIVITY_ENTITY_TYPES`, `ACTIVITY_ACTIONS`); task baru menambah nilai dan template di sana.
 - `changes` dibuat dengan `diffChanges(before, after)`: hanya field yang berubah (data baru: `before = {}`), Date jadi ISO string. Field sensitif (`password`, `token`, `token_hash`, `accessToken`, `secret`, ...) selalu dibuang, juga oleh `createActivityLog` bila terlanjur dikirim.
@@ -171,10 +171,13 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 
 ## Permission
 
-- Kode permission didefinisikan di `domain/value-objects/permission.ts`: `workspace.manage`, `member.manage`, `client.manage`, `project.manage`, `project.view_all`, `task.create`, `task.update`, `task.delete_any`, `report.view_all`, `data.transfer`, `activity.view_all`.
+- Kode permission didefinisikan di `domain/value-objects/permission.ts`: `workspace.manage`, `member.manage`, `client.manage`, `project.manage`, `project.view_all`, `task.create`, `task.update`, `task.delete_any`, `report.view_all`, `data.transfer`, `activity.view_all`. Label dan penjelasan bahasa awam untuk UI ada di `presentation/components/molecules/permission-labels.ts`.
 - Role bawaan (`SYSTEM_ROLES` di `domain/entities/role.ts`) dibuat untuk setiap workspace baru: Owner dan Admin semua permission, Member `project.view_all`, `task.create`, `task.update`. `effectivePermissions()` membuat Owner bawaan selalu punya semua permission dan membuang kode yang tidak dikenal.
-- `RequestContext.require(code)` dipakai di use case (melempar `ForbiddenError`); UI memakai `ctx.can(code)` hanya untuk menyembunyikan/mengunci kontrol sebagai kenyamanan.
-- Query daftar project/task menerapkan filter `project_member` bila user tidak punya `project.view_all`.
+- `RequestContext.require(code)` dipakai di use case (melempar `ForbiddenError`); UI memakai `ctx.can(code)` hanya untuk menyembunyikan/mengunci kontrol sebagai kenyamanan. Permission dibaca ulang dari role di setiap request, jadi perubahan role langsung berlaku tanpa keluar-masuk.
+- Aturan role di domain (`role.ts`): permission Owner tidak bisa diubah (`assertPermissionsEditable`), nama role bawaan tetap (`assertRenamable`), role bawaan dan role yang masih dipakai anggota atau undangan tertunda tidak bisa dihapus (`assertDeletable`). Pelanggaran melempar `ProtectedRoleError` / `RoleInUseError`, dipetakan ke pesan ramah di `domain-message.ts`. Nama role unik per workspace tanpa beda huruf besar/kecil (`sameRoleName`).
+- Use case role (`application/use-cases/role/`) butuh `member.manage`: `CreateRole` (mulai tanpa permission), `RenameRole`, `UpdateRolePermissions` (beberapa role sekaligus dalam satu transaksi; role yang isinya sama tidak ditulis/dicatat), `DeleteRole` (undangan lama non-tertunda yang menunjuk role ikut dihapus karena FK). `ListRoles` boleh dibaca semua anggota.
+- Pengaturan → Role (`/settings/roles`): organism `RolePermissionTable` (centang dikumpulkan lalu disimpan sekali lewat `saveRolePermissionsAction`; kolom Owner tercentang dan terkunci), `CreateRoleForm`, `CustomRoleItem` (ganti nama + hapus dengan `ConfirmDialog`). Tanpa `member.manage` tabel hanya ditampilkan.
+- Visibilitas project: `projectVisibility(ctx)` (`application/context/request-context.ts`) menghasilkan `ProjectVisibility` (`{ scope: "all" }` atau `{ scope: "member", userId }`). `ProjectRepository.findById` dan `list` wajib menerimanya; implementasi Drizzle menambah `EXISTS (project_member ...)` bila scope `member`. Project yang tidak terlihat diperlakukan sebagai tidak ada (`NotFoundError`), misal di `CreateTask`. Query task (T-12 dst.) memakai filter yang sama.
 
 ## Export & import
 
@@ -188,8 +191,8 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 | Tingkat | Isi saat ini | Aturan |
 | --- | --- | --- |
 | Atoms | shadcn/ui (`Button`, `Input`, `Textarea`, `Checkbox`, `Badge`, `Avatar`, `Kbd`, `Spinner`, `DropdownMenu`, `AlertDialog`, `Sheet`, `Toaster`, ...) + `Icon`, `NativeSelect` | Tanpa logika bisnis |
-| Molecules | `FormField`, `FormAlert`, `StatusPill`, `PriorityBadge`, `SearchBox`, `EmptyState`, `ConfirmDialog`, `WhatsNewEntryCard`, `OnboardingSteps`, `ActivityList`, `ActivityFilters`, `PaginationLinks` | Data lewat props, tidak memanggil server action |
-| Organisms | `Sidebar`, `Header`, `UserMenu`, `MarkWhatsNewSeen`, form auth, form onboarding, `WorkspaceNameForm`, `HistoryTab` | Boleh memanggil server action |
+| Molecules | `FormField`, `FormAlert`, `StatusPill`, `PriorityBadge`, `SearchBox`, `EmptyState`, `ConfirmDialog`, `WhatsNewEntryCard`, `OnboardingSteps`, `ActivityList`, `ActivityFilters`, `PaginationLinks` (+ label `PERMISSION_LABELS`) | Data lewat props, tidak memanggil server action |
+| Organisms | `Sidebar`, `Header`, `UserMenu`, `MarkWhatsNewSeen`, form auth, form onboarding, `WorkspaceNameForm`, `HistoryTab`, `RolePermissionTable`, `CreateRoleForm`, `CustomRoleItem` | Boleh memanggil server action |
 | Templates | `AppShell`, `PageLayout`, `ComingSoonPage`, `OnboardingLayout` | Kerangka tanpa data; isi lewat props/slot |
 
 - Layout `(app)` membungkus semua halaman dengan `AppShell`: sidebar (desktop) atau laci `Sheet` (HP, < 768 px), bar atas berisi `UserMenu`, dan footer versi dari `package.json`. Data user untuk header diambil di layout dalam `<Suspense>` sendiri.
@@ -224,5 +227,6 @@ Lokasi file test:
 
 - Unit test ditaruh di samping file yang diuji: `task.ts` → `task.test.ts` (`.test.tsx` untuk komponen, memakai Testing Library + jsdom).
 - Test lintas lapisan di `tests/` (misal `tests/architecture`); E2E di `tests/e2e/*.spec.ts`.
+- E2E yang butuh data dari fitur yang UI-nya belum ada (misal anggota sebelum T-09) mengisinya langsung ke database dev lewat `tests/e2e/db.ts`; datanya harus berada di workspace milik user e2e agar ikut terhapus di `global-teardown.ts`.
 - Test integrasi di `tests/integration` memakai `DATABASE_URL` dari `.env.local` dan berjalan di dalam transaksi yang selalu dibatalkan, sehingga tidak meninggalkan data. Tanpa `DATABASE_URL` test ini dilewati.
 - Komponen shadcn/ui dipasang dengan `npx shadcn add <nama>` dan masuk ke `presentation/components/atoms` (alias di `components.json`).

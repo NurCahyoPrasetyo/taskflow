@@ -7,6 +7,7 @@ import {
   Building2,
   CalendarDays,
   ClipboardList,
+  FolderKanban,
   History,
   Settings,
   Sparkles,
@@ -24,6 +25,7 @@ export const WHATS_NEW_HREF = "/whats-new";
 
 export const NAV_ITEMS: NavItem[] = [
   { href: APP_HOME_PATH, label: "Hari Ini", icon: Sun },
+  { href: "/projects", label: "Project", icon: FolderKanban },
   { href: "/board", label: "Board", icon: SquareKanban },
   { href: "/calendar", label: "Kalender", icon: CalendarDays },
   { href: "/reports", label: "Laporan", icon: ClipboardList },

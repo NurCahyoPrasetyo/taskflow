@@ -6,6 +6,12 @@ import { ListActivity } from "@/application/use-cases/activity/list-activity";
 import { CreateClient } from "@/application/use-cases/client/create-client";
 import { SetUpFirstProject } from "@/application/use-cases/onboarding/set-up-first-project";
 import { CreateProject } from "@/application/use-cases/project/create-project";
+import { ListProjects } from "@/application/use-cases/project/list-projects";
+import { CreateRole } from "@/application/use-cases/role/create-role";
+import { DeleteRole } from "@/application/use-cases/role/delete-role";
+import { ListRoles } from "@/application/use-cases/role/list-roles";
+import { RenameRole } from "@/application/use-cases/role/rename-role";
+import { UpdateRolePermissions } from "@/application/use-cases/role/update-role-permissions";
 import { CreateTask } from "@/application/use-cases/task/create-task";
 import { GetWhatsNewStatus } from "@/application/use-cases/whats-new/get-whats-new-status";
 import { MarkWhatsNewSeen } from "@/application/use-cases/whats-new/mark-whats-new-seen";
@@ -45,6 +51,7 @@ const workspaces = () => new DrizzleWorkspaceRepository(getDb());
 const members = () => new DrizzleMemberRepository(getDb());
 const clients = () => new DrizzleClientRepository(getDb());
 const projects = () => new DrizzleProjectRepository(getDb());
+const roles = () => new DrizzleRoleRepository(getDb());
 // IP dan user agent request yang sedang berjalan ikut disimpan di metadata log.
 const activityLogger = () =>
   new DrizzleActivityLogger(getDb(), async () =>
@@ -67,7 +74,7 @@ export function resolveRequestContext(): ResolveRequestContext {
 export function createWorkspace(): CreateWorkspace {
   return new CreateWorkspace(
     workspaces(),
-    new DrizzleRoleRepository(getDb()),
+    roles(),
     members(),
     userPreferences(),
     activityLogger(),
@@ -111,4 +118,28 @@ export function listActivity(): ListActivity {
 
 export function getEntityHistory(): GetEntityHistory {
   return new GetEntityHistory(activityLogs());
+}
+
+export function listProjects(): ListProjects {
+  return new ListProjects(projects());
+}
+
+export function listRoles(): ListRoles {
+  return new ListRoles(roles());
+}
+
+export function createRole(): CreateRole {
+  return new CreateRole(roles(), activityLogger(), transactions());
+}
+
+export function renameRole(): RenameRole {
+  return new RenameRole(roles(), activityLogger(), transactions());
+}
+
+export function updateRolePermissions(): UpdateRolePermissions {
+  return new UpdateRolePermissions(roles(), activityLogger(), transactions());
+}
+
+export function deleteRole(): DeleteRole {
+  return new DeleteRole(roles(), activityLogger(), transactions());
 }

@@ -176,7 +176,7 @@ erDiagram
         uuid id PK
         uuid workspace_id FK
         text actor_id FK "null bila sistem"
-        text entity_type "workspace | client | project | task | user | ..."
+        text entity_type "workspace | client | project | task | user | role | ..."
         text entity_id
         text action "created | updated | deleted | restored | status_changed | logged_in | logged_out | ..."
         text summary "kalimat siap tampil"
@@ -223,7 +223,9 @@ Skema di kode: `src/infrastructure/db/schema.ts`; migrasi: `src/infrastructure/d
 | Waktu | Selalu `timestamptz` (UTC); tampilan dikonversi ke Asia/Jakarta |
 | Soft delete | `deleted_at` di client, project, task. Query default menyaring `deleted_at IS NULL` |
 | Status & prioritas | Disimpan sebagai `text` / `smallint` dengan `CHECK` constraint; nilai valid didefinisikan di domain |
-| Permission | `role.permissions` berisi kode seperti `task.create`, `project.view_all`; daftar kode ada di domain, bukan di database |
+| Permission | `role.permissions` berisi kode seperti `task.create`, `project.view_all`; daftar kode ada di domain, bukan di database. Nama role unik per workspace (index) dan dicek aplikasi tanpa beda huruf besar/kecil |
+| Hapus role | Hanya role custom (`is_system = false`) yang tidak dipakai `member` maupun `invitation` berstatus `pending`; undangan lama yang menunjuk role itu ikut dihapus aplikasi karena FK `invitation.role_id` menahan penghapusan |
+| Visibilitas project | Tanpa `project.view_all`, query project/task hanya mengambil project yang punya baris `project_member` untuk user tersebut |
 | Urutan board | `position` bertipe `double precision` agar drag & drop cukup mengubah satu baris |
 | Log aktivitas | Hanya insert, tidak pernah di-update/dihapus oleh aplikasi. `changes` hanya menyimpan field yang berubah (null bila tidak ada), tanpa field sensitif. Nilai `entity_type`/`action` tidak diberi CHECK constraint agar task berikutnya bisa menambah jenis tanpa migrasi; nilai sah ada di `src/domain/entities/activity.ts`. Masuk/keluar dicatat dengan `entity_type = user` |
 | Laporan harian | Diambil dari `activity_log` dengan `action = 'status_changed'` dan `entity_type = 'task'` |

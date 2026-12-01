@@ -163,6 +163,7 @@ Aturan:
 
 - Bila "Lihat semua project" dimatikan, anggota hanya melihat project tempat ia ditambahkan sebagai project member.
 - Owner selalu punya semua permission dan tidak bisa dihapus; minimal satu Owner per workspace.
+- Pengaturan → Role: tabel centang permission per role (Owner terkunci), tambah role sendiri (mulai tanpa akses), ganti nama dan hapus role buatan sendiri. Nama role bawaan (Owner, Admin, Member) tetap dan tidak bisa dihapus; role yang masih dipakai anggota atau undangan tertunda tidak bisa dihapus. Semua anggota bisa melihat tabel; yang mengubah butuh "Kelola anggota & role".
 - Pengecekan permission dilakukan di use case (lapisan application), bukan hanya disembunyikan di UI.
 - Better Auth hanya dipakai untuk akun dan sesi (user, session, account, verification). Workspace, member, role, permission, dan undangan dibuat sendiri agar role dinamis bisa diatur penuh.
 

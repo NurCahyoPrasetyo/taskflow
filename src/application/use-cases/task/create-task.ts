@@ -3,7 +3,10 @@ import { NotFoundError } from "@/domain/errors/domain-error";
 import type { ProjectRepository } from "@/domain/repositories/project-repository";
 import type { TaskRepository } from "@/domain/repositories/task-repository";
 import { DEFAULT_PRIORITY } from "@/domain/value-objects/priority";
-import type { RequestContext } from "../../context/request-context";
+import {
+  projectVisibility,
+  type RequestContext,
+} from "../../context/request-context";
 import {
   createTaskSchema,
   type CreateTaskInput,
@@ -30,7 +33,12 @@ export class CreateTask {
     const { workspaceId } = ctx;
 
     return this.tx.run(async () => {
-      const project = await this.projects.findById(workspaceId, data.projectId);
+      // Project yang tidak boleh dilihat user dianggap tidak ada.
+      const project = await this.projects.findById(
+        workspaceId,
+        data.projectId,
+        projectVisibility(ctx),
+      );
       if (!project) throw new NotFoundError("project", data.projectId);
 
       const task = await this.tasks.create({

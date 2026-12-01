@@ -10,6 +10,7 @@ export const ACTIVITY_ENTITY_LABELS: Record<ActivityEntityType, string> = {
   project: "Project",
   task: "Tugas",
   user: "Akun (masuk/keluar)",
+  role: "Role",
 };
 
 export const ACTIVITY_ACTION_LABELS: Record<ActivityAction, string> = {

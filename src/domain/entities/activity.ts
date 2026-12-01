@@ -7,6 +7,7 @@ export const ACTIVITY_ENTITY_TYPES = [
   "project",
   "task",
   "user",
+  "role",
 ] as const;
 
 export type ActivityEntityType = (typeof ACTIVITY_ENTITY_TYPES)[number];
@@ -125,6 +126,7 @@ const ENTITY_NOUNS: Record<ActivityEntityType, string> = {
   project: "project",
   task: "tugas",
   user: "akun",
+  role: "role",
 };
 
 const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
@@ -177,6 +179,9 @@ export function activitySummary({
       const name = changes?.name;
       if (fields.length === 1 && name) {
         return `${actor} mengubah nama ${noun} dari ${quote(name.before)} menjadi ${quote(name.after)}`;
+      }
+      if (fields.length === 1 && changes?.permissions) {
+        return `${actor} mengubah akses ${noun} ${label}`;
       }
       return `${actor} mengubah ${noun} ${label}`;
     }

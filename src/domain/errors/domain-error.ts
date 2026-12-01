@@ -33,6 +33,29 @@ export class ConflictError extends DomainError {
   }
 }
 
+/** Aksi yang tidak berlaku untuk role bawaan. */
+export type ProtectedRoleAction = "change_permissions" | "rename" | "delete";
+
+/** Owner tidak bisa diubah; role bawaan tidak bisa diganti nama atau dihapus. */
+export class ProtectedRoleError extends DomainError {
+  constructor(readonly action: ProtectedRoleAction) {
+    super(`system role cannot ${action}`, "role_protected");
+  }
+}
+
+/** Role masih dipakai anggota atau undangan yang tertunda, jadi tidak bisa dihapus. */
+export class RoleInUseError extends DomainError {
+  constructor(
+    readonly members: number,
+    readonly pendingInvitations: number,
+  ) {
+    super(
+      `role still used by ${members} members and ${pendingInvitations} invitations`,
+      "role_in_use",
+    );
+  }
+}
+
 export const AUTHENTICATION_FAILURES = [
   "invalid_credentials",
   "email_taken",

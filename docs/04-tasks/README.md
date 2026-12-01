@@ -13,7 +13,7 @@ Per 30-11-2026. MVP dipecah menjadi 23 task berurutan, dari `v0.1.0` sampai rili
 | [T-05](T-05-whats-new.md) | What's New & changelog di aplikasi | T-04 | 0.5.0 | Selesai (v0.5.0, 30-11-2026) |
 | [T-06](T-06-workspace-onboarding.md) | Workspace & onboarding | T-05 | 0.6.0 | Selesai (v0.6.0, 30-11-2026) |
 | [T-07](T-07-activity-log.md) | Log aktivitas (audit log) | T-06 | 0.7.0 | Selesai (v0.7.0, 01-12-2026) |
-| [T-08](T-08-role-permission.md) | Role & permission | T-07 | 0.8.0 | Belum |
+| [T-08](T-08-role-permission.md) | Role & permission | T-07 | 0.8.0 | Selesai (v0.8.0, 01-12-2026) |
 | [T-09](T-09-member-invitation.md) | Anggota & undangan | T-08 | 0.9.0 | Belum |
 | [T-10](T-10-client.md) | Master data Client | T-08 | 0.10.0 | Belum |
 | [T-11](T-11-project.md) | Project, alias & anggota project | T-10 | 0.11.0 | Belum |

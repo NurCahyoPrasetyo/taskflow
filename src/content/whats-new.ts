@@ -17,6 +17,29 @@ export type WhatsNewEntry = {
 // Entri terbaru di atas. Aturan isi: docs/03-guides/conventions.md#whats-new-untuk-pengguna
 export const whatsNew: WhatsNewEntry[] = [
   {
+    version: "0.8.0",
+    date: "2026-12-01",
+    title: "Atur akses tiap role",
+    items: [
+      {
+        type: "baru",
+        text: "Atur apa saja yang boleh dilakukan Admin dan Member di Pengaturan → Role, cukup dengan mencentang.",
+      },
+      {
+        type: "baru",
+        text: "Buat role sendiri, misal Freelancer, dengan akses yang kamu pilih.",
+      },
+      {
+        type: "baru",
+        text: 'Matikan "Lihat semua project" agar anggota hanya melihat project tempat ia ditambahkan.',
+      },
+      {
+        type: "peningkatan",
+        text: "Daftar project kini punya menu sendiri di samping.",
+      },
+    ],
+  },
+  {
     version: "0.7.0",
     date: "2026-12-01",
     title: "Riwayat aktivitas",

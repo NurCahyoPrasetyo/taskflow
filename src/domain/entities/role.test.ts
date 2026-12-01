@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { ProtectedRoleError, RoleInUseError } from "../errors/domain-error";
 import { PERMISSIONS } from "../value-objects/permission";
-import { effectivePermissions, OWNER_ROLE_NAME, SYSTEM_ROLES } from "./role";
+import {
+  assertDeletable,
+  assertPermissionsEditable,
+  assertRenamable,
+  effectivePermissions,
+  isOwnerRole,
+  OWNER_ROLE_NAME,
+  sameRoleName,
+  SYSTEM_ROLES,
+} from "./role";
 
 const systemRole = (name: string) =>
   SYSTEM_ROLES.find((role) => role.name === name)!;
@@ -58,5 +68,40 @@ describe("effectivePermissions", () => {
         permissions: ["task.update", "kode.lama"],
       }),
     ).toEqual(["task.update"]);
+  });
+});
+
+describe("aturan ubah role", () => {
+  const owner = { name: OWNER_ROLE_NAME, isSystem: true };
+  const member = { name: "Member", isSystem: true };
+  const custom = { name: "Viewer", isSystem: false };
+  const unused = { members: 0, pendingInvitations: 0 };
+
+  it("permission Owner terkunci, Admin/Member/custom bisa diubah", () => {
+    expect(isOwnerRole(owner)).toBe(true);
+    expect(() => assertPermissionsEditable(owner)).toThrow(ProtectedRoleError);
+    expect(() => assertPermissionsEditable(member)).not.toThrow();
+    expect(() => assertPermissionsEditable(custom)).not.toThrow();
+  });
+
+  it("hanya role custom yang bisa diganti nama", () => {
+    expect(() => assertRenamable(member)).toThrow(ProtectedRoleError);
+    expect(() => assertRenamable(custom)).not.toThrow();
+  });
+
+  it("role custom bisa dihapus hanya bila tidak dipakai", () => {
+    expect(() => assertDeletable(owner, unused)).toThrow(ProtectedRoleError);
+    expect(() => assertDeletable(custom, unused)).not.toThrow();
+    expect(() =>
+      assertDeletable(custom, { members: 2, pendingInvitations: 0 }),
+    ).toThrow(RoleInUseError);
+    expect(() =>
+      assertDeletable(custom, { members: 0, pendingInvitations: 1 }),
+    ).toThrow(RoleInUseError);
+  });
+
+  it("nama role dibandingkan tanpa beda huruf besar/kecil", () => {
+    expect(sameRoleName(" admin", "Admin")).toBe(true);
+    expect(sameRoleName("Admin", "Admins")).toBe(false);
   });
 });

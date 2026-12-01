@@ -5,8 +5,9 @@ import {
 } from "@/domain/entities/activity";
 import type { Client } from "@/domain/entities/client";
 import type { Member, Membership } from "@/domain/entities/member";
-import type { Project } from "@/domain/entities/project";
+import type { Project, ProjectVisibility } from "@/domain/entities/project";
 import {
+  sameRoleName,
   SYSTEM_ROLES,
   type Role,
   type RoleDraft,
@@ -45,6 +46,10 @@ export class InMemoryStore {
   members: Member[] = [];
   clients: Client[] = [];
   projects: Project[] = [];
+  /** Pasangan project member (`project_member`). */
+  projectMembers: { projectId: string; userId: string }[] = [];
+  /** Undangan per role: role id → status; cukup untuk aturan hapus role. */
+  invitations: { roleId: string; status: "pending" | "accepted" }[] = [];
   tasks: Task[] = [];
   activityLogs: ActivityLog[] = [];
   defaultWorkspace = new Map<string, string>();
@@ -93,6 +98,65 @@ export class InMemoryStore {
       }));
       this.roles.push(...created);
       return created;
+    },
+    create: async (workspaceId, draft) => {
+      const [role] = await this.roleRepository.createMany(workspaceId, [draft]);
+      return role!;
+    },
+    list: async (workspaceId) => {
+      const roles = this.roles.filter(
+        (r) => r.workspaceId === this.scope(workspaceId),
+      );
+      const system = roles.filter((r) => r.isSystem);
+      const custom = roles
+        .filter((r) => !r.isSystem)
+        .sort((a, b) => a.name.localeCompare(b.name));
+      return [...system, ...custom].map((role) => ({
+        ...role,
+        permissions: [...role.permissions],
+        memberCount: this.members.filter((m) => m.roleId === role.id).length,
+      }));
+    },
+    findById: async (workspaceId, id) => {
+      const role = this.roles.find(
+        (r) => r.workspaceId === this.scope(workspaceId) && r.id === id,
+      );
+      return role ? { ...role, permissions: [...role.permissions] } : null;
+    },
+    isNameTaken: async (workspaceId, name, exceptId) =>
+      this.roles.some(
+        (r) =>
+          r.workspaceId === this.scope(workspaceId) &&
+          r.id !== exceptId &&
+          sameRoleName(r.name, name),
+      ),
+    rename: async (workspaceId, id, name) => {
+      const role = this.roles.find(
+        (r) => r.workspaceId === this.scope(workspaceId) && r.id === id,
+      );
+      if (role) role.name = name;
+    },
+    updatePermissions: async (workspaceId, id, permissions) => {
+      const role = this.roles.find(
+        (r) => r.workspaceId === this.scope(workspaceId) && r.id === id,
+      );
+      if (role) role.permissions = [...permissions];
+    },
+    usage: async (workspaceId, id) => {
+      this.scope(workspaceId);
+      return {
+        members: this.members.filter((m) => m.roleId === id).length,
+        pendingInvitations: this.invitations.filter(
+          (i) => i.roleId === id && i.status === "pending",
+        ).length,
+      };
+    },
+    delete: async (workspaceId, id) => {
+      this.scope(workspaceId);
+      this.invitations = this.invitations.filter((i) => i.roleId !== id);
+      this.roles = this.roles.filter(
+        (r) => !(r.workspaceId === workspaceId && r.id === id),
+      );
     },
   };
 
@@ -204,15 +268,32 @@ export class InMemoryStore {
       this.projects.push(project);
       return project;
     },
-    findById: async (workspaceId, id) =>
-      this.projects.find(
-        (p) => p.workspaceId === this.scope(workspaceId) && p.id === id,
-      ) ?? null,
+    findById: async (workspaceId, id, visibility) =>
+      this.visibleProjects(workspaceId, visibility).find((p) => p.id === id) ??
+      null,
+    list: async (workspaceId, visibility) =>
+      this.visibleProjects(workspaceId, visibility)
+        .map((p) => ({
+          ...p,
+          clientName: this.clients.find((c) => c.id === p.clientId)?.name ?? "",
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
     isSlugTaken: async (workspaceId, slug) =>
       this.projects.some(
         (p) => p.workspaceId === this.scope(workspaceId) && p.slug === slug,
       ),
   };
+
+  private visibleProjects(workspaceId: string, visibility: ProjectVisibility) {
+    return this.projects.filter(
+      (p) =>
+        p.workspaceId === this.scope(workspaceId) &&
+        (visibility.scope === "all" ||
+          this.projectMembers.some(
+            (pm) => pm.projectId === p.id && pm.userId === visibility.userId,
+          )),
+    );
+  }
 
   readonly taskRepository: TaskRepository = {
     create: async (input) => {
@@ -232,7 +313,7 @@ export class InMemoryStore {
     },
   };
 
-  /** Workspace berisi `userId` dengan salah satu role bawaan. */
+  /** Workspace berisi tiga role bawaan dan `userId` sebagai anggota dengan salah satunya. */
   addWorkspace(
     userId: string,
     roleName: "Owner" | "Admin" | "Member",
@@ -244,22 +325,42 @@ export class InMemoryStore {
       ownerId: userId,
     };
     this.workspaces.push(workspace);
-    const draft = SYSTEM_ROLES.find((r) => r.name === roleName)!;
-    const role: Role = {
-      ...draft,
-      permissions: [...draft.permissions],
-      id: this.nextId(),
-      workspaceId: workspace.id,
-    };
-    this.roles.push(role);
+    for (const draft of SYSTEM_ROLES) {
+      this.roles.push({
+        ...draft,
+        permissions: [...draft.permissions],
+        id: this.nextId(),
+        workspaceId: workspace.id,
+      });
+    }
+    return this.addMember(workspace.id, userId, roleName);
+  }
+
+  /** Tambah `userId` ke workspace yang sudah ada dengan role bernama `roleName`. */
+  addMember(
+    workspaceId: string,
+    userId: string,
+    roleName: string,
+  ): RequestContext {
+    const role = this.roles.find(
+      (r) => r.workspaceId === workspaceId && r.name === roleName,
+    )!;
     const member: Member = {
       id: this.nextId(),
-      workspaceId: workspace.id,
+      workspaceId,
       userId,
       roleId: role.id,
       status: "active",
     };
     this.members.push(member);
-    return createRequestContext(userContext(userId), this.membershipOf(member));
+    return this.contextOf(member);
+  }
+
+  /** Konteks baru untuk anggota, dibaca ulang dari role (setelah permission diubah). */
+  contextOf(member: Member): RequestContext {
+    return createRequestContext(
+      userContext(member.userId),
+      this.membershipOf(member),
+    );
   }
 }

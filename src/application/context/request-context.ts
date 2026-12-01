@@ -1,4 +1,5 @@
 import type { Membership } from "@/domain/entities/member";
+import type { ProjectVisibility } from "@/domain/entities/project";
 import { effectivePermissions } from "@/domain/entities/role";
 import { ForbiddenError } from "@/domain/errors/domain-error";
 import type { Permission } from "@/domain/value-objects/permission";
@@ -48,4 +49,14 @@ export function createRequestContext(
       if (!can(permission)) throw new ForbiddenError(permission);
     },
   };
+}
+
+/**
+ * Project yang boleh dilihat user di konteks ini. Tanpa `project.view_all`, query project
+ * dan task dibatasi ke project tempat user menjadi project member.
+ */
+export function projectVisibility(ctx: RequestContext): ProjectVisibility {
+  return ctx.can("project.view_all")
+    ? { scope: "all" }
+    : { scope: "member", userId: ctx.user.id };
 }

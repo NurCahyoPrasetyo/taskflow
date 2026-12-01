@@ -132,6 +132,31 @@ describe("activitySummary", () => {
     ).toBe('Sari mengubah nama workspace dari "Studio" menjadi "Studio Baru"');
   });
 
+  it("ubah akses role tanpa menyebut kode permission", () => {
+    expect(
+      activitySummary({
+        actorName: "Sari",
+        entityLabel: "Member",
+        entityType: "role",
+        action: "updated",
+        changes: {
+          permissions: {
+            before: ["project.view_all", "task.create"],
+            after: ["task.create"],
+          },
+        },
+      }),
+    ).toBe('Sari mengubah akses role "Member"');
+    expect(
+      activitySummary({
+        actorName: "Sari",
+        entityLabel: "Viewer",
+        entityType: "role",
+        action: "created",
+      }),
+    ).toBe('Sari membuat role "Viewer"');
+  });
+
   it("masuk dan keluar", () => {
     const login = { ...base, entityType: "user" as const };
     expect(activitySummary({ ...login, action: "logged_in" })).toBe(

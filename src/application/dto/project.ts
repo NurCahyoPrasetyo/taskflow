@@ -23,3 +23,9 @@ export type ProjectDto = {
   name: string;
   slug: string;
 };
+
+export type ProjectListDto = {
+  /** False: user hanya melihat project tempat ia ditambahkan. */
+  viewAll: boolean;
+  projects: { id: string; name: string; slug: string; clientName: string }[];
+};

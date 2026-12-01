@@ -15,6 +15,7 @@ describe("Sidebar", () => {
       .map((link) => link.textContent);
     expect(labels).toEqual([
       "Hari Ini",
+      "Project",
       "Board",
       "Kalender",
       "Laporan",
@@ -44,7 +45,7 @@ describe("activeNavHref", () => {
     expect(activeNavHref("/today")).toBe("/today");
     expect(activeNavHref("/clients/abc")).toBe("/clients");
     expect(activeNavHref("/boardroom")).toBeNull();
-    expect(NAV_ITEMS).toHaveLength(8);
+    expect(NAV_ITEMS).toHaveLength(9);
   });
 });
 
