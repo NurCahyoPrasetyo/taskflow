@@ -8,24 +8,12 @@ import { ListProjects } from "./list-projects";
 function setup() {
   const store = new InMemoryStore();
   const owner = store.addWorkspace("owner", "Owner");
-  const client = {
-    id: store.nextId(),
-    workspaceId: owner.workspaceId,
+  const client = store.addClient(owner.workspaceId, {
     code: "NUSA",
     name: "PT Nusantara",
-  };
-  store.clients.push(client);
-  const project = (name: string) => {
-    const created = {
-      id: store.nextId(),
-      workspaceId: owner.workspaceId,
-      clientId: client.id,
-      name,
-      slug: name.toLowerCase().replaceAll(" ", "-"),
-    };
-    store.projects.push(created);
-    return created;
-  };
+  });
+  const project = (name: string) =>
+    store.addProject(owner.workspaceId, { clientId: client.id, name });
   const website = project("Website Toko");
   const kasir = project("Aplikasi Kasir");
   store.projectMembers.push({ projectId: website.id, userId: "member" });

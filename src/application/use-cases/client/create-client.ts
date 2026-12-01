@@ -1,4 +1,5 @@
 import { diffChanges } from "@/domain/entities/activity";
+import { clientSnapshot } from "@/domain/entities/client";
 import { ConflictError } from "@/domain/errors/domain-error";
 import type { ClientRepository } from "@/domain/repositories/client-repository";
 import {
@@ -16,8 +17,8 @@ import type { TransactionRunner } from "../../ports/transaction-runner";
 import { findAvailable } from "../shared/find-available";
 
 /**
- * Tambah client di workspace aktif. Kode yang diketik pengguna harus belum dipakai;
- * kode kosong dibuat dari nama dan diberi angka bila bentrok. Halaman Client lengkap di T-10.
+ * Tambah client di workspace aktif (onboarding dan halaman Client). Kode yang diketik
+ * pengguna harus belum dipakai; kode kosong dibuat dari nama dan diberi angka bila bentrok.
  */
 export class CreateClient {
   constructor(
@@ -30,18 +31,18 @@ export class CreateClient {
     ctx: RequestContext,
     input: CreateClientInput,
   ): Promise<ClientDto> {
-    const data = createClientSchema.parse(input);
+    const { code: typedCode, ...fields } = createClientSchema.parse(input);
     ctx.require("client.manage");
     const { workspaceId } = ctx;
 
     return this.tx.run(async () => {
       const isTaken = (code: string) =>
         this.clients.isCodeTaken(workspaceId, code);
-      let code = data.code;
+      let code = typedCode;
       if (code) {
         if (await isTaken(code)) throw new ConflictError("client", "code");
       } else {
-        const base = clientCodeFromName(data.name);
+        const base = clientCodeFromName(fields.name);
         code = await findAvailable(
           (attempt) => clientCodeCandidate(base, attempt),
           isTaken,
@@ -49,9 +50,9 @@ export class CreateClient {
       }
 
       const client = await this.clients.create({
+        ...fields,
         workspaceId,
         code,
-        name: data.name,
         createdBy: ctx.user.id,
       });
       await this.activity.log(ctx, {
@@ -59,7 +60,7 @@ export class CreateClient {
         entityId: client.id,
         action: "created",
         entityLabel: client.name,
-        changes: diffChanges({}, { code: client.code, name: client.name }),
+        changes: diffChanges({}, clientSnapshot(client)),
       });
       return { id: client.id, code: client.code, name: client.name };
     });

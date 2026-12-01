@@ -77,6 +77,17 @@ export class FakeClock implements Clock {
 
 type StoredInvitation = Invitation & { tokenHash: string };
 
+export type StoredClient = Client & { deletedAt?: Date | null };
+
+function toClient(stored: StoredClient): Client {
+  const client: Partial<StoredClient> & { createdBy?: string } = {
+    ...stored,
+  };
+  delete client.deletedAt;
+  delete client.createdBy;
+  return client as Client;
+}
+
 function withoutHash(stored: StoredInvitation): Invitation {
   const invitation: Partial<StoredInvitation> = { ...stored };
   delete invitation.tokenHash;
@@ -88,7 +99,8 @@ export class InMemoryStore {
   workspaces: Workspace[] = [];
   roles: Role[] = [];
   members: Member[] = [];
-  clients: Client[] = [];
+  /** Client beserta penanda soft delete (`deletedAt`). */
+  clients: StoredClient[] = [];
   projects: Project[] = [];
   /** Pasangan project member (`project_member`). */
   projectMembers: { projectId: string; userId: string }[] = [];
@@ -442,32 +454,111 @@ export class InMemoryStore {
   readonly clientRepository: ClientRepository = {
     create: async (input) => {
       this.scope(input.workspaceId);
-      const client = { ...input, id: this.nextId() };
+      const client: StoredClient = {
+        picName: null,
+        email: null,
+        phone: null,
+        color: null,
+        notes: null,
+        ...input,
+        id: this.nextId(),
+        isActive: true,
+        deletedAt: null,
+      };
       this.clients.push(client);
-      return client;
+      return toClient(client);
     },
-    findById: async (workspaceId, id) =>
-      this.clients.find(
-        (c) => c.workspaceId === this.scope(workspaceId) && c.id === id,
-      ) ?? null,
-    isCodeTaken: async (workspaceId, code) =>
+    findById: async (workspaceId, id) => {
+      const client = this.clients.find(
+        (c) =>
+          c.workspaceId === this.scope(workspaceId) &&
+          c.id === id &&
+          !c.deletedAt,
+      );
+      return client ? toClient(client) : null;
+    },
+    findDeletedById: async (workspaceId, id) => {
+      const client = this.clients.find(
+        (c) =>
+          c.workspaceId === this.scope(workspaceId) &&
+          c.id === id &&
+          Boolean(c.deletedAt),
+      );
+      return client ? toClient(client) : null;
+    },
+    list: async (workspaceId, { search, status }) => {
+      const keyword = search?.trim().toLowerCase();
+      return this.clients
+        .filter(
+          (c) =>
+            c.workspaceId === this.scope(workspaceId) &&
+            !c.deletedAt &&
+            (!status || c.isActive === (status === "active")) &&
+            (!keyword ||
+              [c.code, c.name, c.picName].some((value) =>
+                value?.toLowerCase().includes(keyword),
+              )),
+        )
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((c) => ({
+          ...toClient(c),
+          activeProjectCount: this.activeProjectsOf(c.id),
+        }));
+    },
+    isCodeTaken: async (workspaceId, code, exceptId) =>
       this.clients.some(
-        (c) => c.workspaceId === this.scope(workspaceId) && c.code === code,
+        (c) =>
+          c.workspaceId === this.scope(workspaceId) &&
+          c.code === code &&
+          c.id !== exceptId,
       ),
+    update: async (workspaceId, id, changes) => {
+      const client = this.clients.find(
+        (c) => c.workspaceId === this.scope(workspaceId) && c.id === id,
+      );
+      if (client) Object.assign(client, changes);
+    },
+    countActiveProjects: async (workspaceId, clientId) => {
+      this.scope(workspaceId);
+      return this.activeProjectsOf(clientId);
+    },
+    softDelete: async (workspaceId, id) => {
+      const client = this.clients.find(
+        (c) => c.workspaceId === this.scope(workspaceId) && c.id === id,
+      );
+      if (client) client.deletedAt = this.now();
+    },
+    restore: async (workspaceId, id) => {
+      const client = this.clients.find(
+        (c) => c.workspaceId === this.scope(workspaceId) && c.id === id,
+      );
+      if (client) client.deletedAt = null;
+    },
   };
+
+  private activeProjectsOf(clientId: string) {
+    return this.projects.filter(
+      (p) => p.clientId === clientId && p.status === "active",
+    ).length;
+  }
 
   readonly projectRepository: ProjectRepository = {
     create: async (input) => {
       this.scope(input.workspaceId);
-      const project = { ...input, id: this.nextId() };
+      const project: Project = {
+        ...input,
+        id: this.nextId(),
+        status: "active",
+      };
       this.projects.push(project);
       return project;
     },
     findById: async (workspaceId, id, visibility) =>
       this.visibleProjects(workspaceId, visibility).find((p) => p.id === id) ??
       null,
-    list: async (workspaceId, visibility) =>
+    list: async (workspaceId, visibility, filter = {}) =>
       this.visibleProjects(workspaceId, visibility)
+        .filter((p) => !filter.clientId || p.clientId === filter.clientId)
         .map((p) => ({
           ...p,
           clientName: this.clients.find((c) => c.id === p.clientId)?.name ?? "",
@@ -507,6 +598,43 @@ export class InMemoryStore {
       return Math.max(0, ...positions) + 1;
     },
   };
+
+  /** Client langsung ke store (tanpa use case dan log). */
+  addClient(
+    workspaceId: string,
+    input: Pick<Client, "code" | "name"> & Partial<StoredClient>,
+  ): StoredClient {
+    const client: StoredClient = {
+      id: this.nextId(),
+      workspaceId,
+      picName: null,
+      email: null,
+      phone: null,
+      color: null,
+      notes: null,
+      isActive: true,
+      deletedAt: null,
+      ...input,
+    };
+    this.clients.push(client);
+    return client;
+  }
+
+  /** Project langsung ke store (tanpa use case dan log); slug dibuat dari nama. */
+  addProject(
+    workspaceId: string,
+    input: Pick<Project, "clientId" | "name"> & Partial<Project>,
+  ): Project {
+    const project: Project = {
+      id: this.nextId(),
+      workspaceId,
+      slug: input.name.toLowerCase().replaceAll(" ", "-"),
+      status: "active",
+      ...input,
+    };
+    this.projects.push(project);
+    return project;
+  }
 
   /** Workspace berisi tiga role bawaan dan `userId` sebagai anggota dengan salah satunya. */
   addWorkspace(

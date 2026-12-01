@@ -15,9 +15,10 @@ export function FormField({
   label,
   error,
   hint,
+  // Id unik bila nama field sama dengan form lain yang mungkin masih ada di halaman.
+  id = `field-${name}`,
   ...inputProps
 }: FormFieldProps) {
-  const id = `field-${name}`;
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
 
   return (

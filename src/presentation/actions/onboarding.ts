@@ -61,7 +61,7 @@ export async function createFirstClientAction(
   const ctx = await getRequestContext();
   let clientId: string;
   try {
-    ({ id: clientId } = await createClient().execute(ctx, parsed.data));
+    ({ id: clientId } = await createClient().execute(ctx, values));
   } catch (error) {
     if (error instanceof ConflictError) {
       return {

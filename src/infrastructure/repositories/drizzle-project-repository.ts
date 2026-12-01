@@ -1,9 +1,11 @@
 import { and, asc, eq, exists, isNull, type SQL } from "drizzle-orm";
 import type {
   Project,
+  ProjectListFilter,
   ProjectListItem,
   ProjectVisibility,
 } from "@/domain/entities/project";
+import type { ProjectStatus } from "@/domain/value-objects/project-status";
 import type { ProjectRepository } from "@/domain/repositories/project-repository";
 import type { Database } from "../db/client";
 import { executor } from "../db/drizzle-transaction-runner";
@@ -15,7 +17,14 @@ const columns = {
   clientId: project.clientId,
   name: project.name,
   slug: project.slug,
+  status: project.status,
 };
+
+// Nilai dijaga CHECK constraint project_status_check.
+const withStatus = <T extends { status: string }>(row: T) => ({
+  ...row,
+  status: row.status as ProjectStatus,
+});
 
 export class DrizzleProjectRepository implements ProjectRepository {
   constructor(private readonly db: Database) {}
@@ -48,13 +57,13 @@ export class DrizzleProjectRepository implements ProjectRepository {
   }
 
   async create(
-    input: Omit<Project, "id"> & { createdBy: string },
+    input: Omit<Project, "id" | "status"> & { createdBy: string },
   ): Promise<Project> {
     const [row] = await executor(this.db)
       .insert(project)
       .values(input)
       .returning(columns);
-    return row!;
+    return withStatus(row!);
   }
 
   async findById(
@@ -66,19 +75,26 @@ export class DrizzleProjectRepository implements ProjectRepository {
       .select(columns)
       .from(project)
       .where(and(this.visible(workspaceId, visibility), eq(project.id, id)));
-    return row ?? null;
+    return row ? withStatus(row) : null;
   }
 
   async list(
     workspaceId: string,
     visibility: ProjectVisibility,
+    filter: ProjectListFilter = {},
   ): Promise<ProjectListItem[]> {
-    return executor(this.db)
+    const rows = await executor(this.db)
       .select({ ...columns, clientName: client.name })
       .from(project)
       .innerJoin(client, eq(client.id, project.clientId))
-      .where(this.visible(workspaceId, visibility))
+      .where(
+        and(
+          this.visible(workspaceId, visibility),
+          filter.clientId ? eq(project.clientId, filter.clientId) : undefined,
+        ),
+      )
       .orderBy(asc(project.name));
+    return rows.map(withStatus);
   }
 
   async isSlugTaken(workspaceId: string, slug: string): Promise<boolean> {

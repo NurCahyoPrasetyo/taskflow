@@ -221,7 +221,7 @@ Skema di kode: `src/infrastructure/db/schema.ts`; migrasi: `src/infrastructure/d
 | Primary key | `uuid` (`gen_random_uuid()`); tabel Better Auth memakai `text` sesuai bawaannya |
 | Row Level Security | Aktif di semua tabel tanpa policy, dan hak `anon`/`authenticated` dicabut: database hanya diakses aplikasi lewat role `postgres`, tidak lewat Supabase Data API. Tabel baru wajib `.enableRLS()` |
 | Waktu | Selalu `timestamptz` (UTC); tampilan dikonversi ke Asia/Jakarta |
-| Soft delete | `deleted_at` di client, project, task. Query default menyaring `deleted_at IS NULL` |
+| Soft delete | `deleted_at` di client, project, task. Query default menyaring `deleted_at IS NULL`. Client dengan project aktif (`status = active`, belum dihapus) tidak bisa dihapus; nonaktif (`is_active = false`) berbeda dengan hapus |
 | Status & prioritas | Disimpan sebagai `text` / `smallint` dengan `CHECK` constraint; nilai valid didefinisikan di domain |
 | Permission | `role.permissions` berisi kode seperti `task.create`, `project.view_all`; daftar kode ada di domain, bukan di database. Nama role unik per workspace (index) dan dicek aplikasi tanpa beda huruf besar/kecil |
 | Undangan | `email` disimpan huruf kecil; `token_hash` = SHA-256 token acak di link (token asli tidak disimpan). Berlaku 7 hari (`expires_at`); `pending` yang lewat waktunya dihitung kedaluwarsa oleh aplikasi saat dibaca, status `expired` tidak ditulis. Diterima/dibatalkan lewat update bersyarat `status = 'pending'` sehingga link sekali pakai. Mengundang ulang email yang sama membatalkan undangan tertunda sebelumnya |
@@ -242,7 +242,7 @@ Skema di kode: `src/infrastructure/db/schema.ts`; migrasi: `src/infrastructure/d
 | Tabel | Index | Untuk |
 | --- | --- | --- |
 | member | unique (workspace_id, user_id) | Satu user satu keanggotaan per workspace |
-| client | unique (workspace_id, code) | Kode klien di quick add |
+| client | unique (workspace_id, code) | Kode klien di quick add; client yang dihapus tetap memegang kodenya agar bisa dipulihkan |
 | project | unique (workspace_id, slug); (workspace_id, client_id) | URL project, filter per klien |
 | project_alias | unique (workspace_id, alias) | Import list.txt dan quick add |
 | task | (workspace_id, status, deleted_at); (workspace_id, due_date); (project_id, position); (assignee_id) | Hari Ini, kalender, board, filter |

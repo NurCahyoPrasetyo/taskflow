@@ -7,6 +7,12 @@ export const ONBOARDING_PROJECT_PATH = "/onboarding/project";
 /** Halaman pertama setelah masuk. */
 export const APP_HOME_PATH = "/today";
 export const MEMBERS_PATH = "/settings/members";
+export const CLIENTS_PATH = "/clients";
+
+/** Halaman detail satu client. */
+export function clientPath(id: string): string {
+  return `${CLIENTS_PATH}/${encodeURIComponent(id)}`;
+}
 
 const INVITE_PREFIX = "/invite/";
 

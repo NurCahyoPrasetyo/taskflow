@@ -4,6 +4,12 @@ import type { AuthService } from "@/application/ports/auth-service";
 import { GetEntityHistory } from "@/application/use-cases/activity/get-entity-history";
 import { ListActivity } from "@/application/use-cases/activity/list-activity";
 import { CreateClient } from "@/application/use-cases/client/create-client";
+import { DeleteClient } from "@/application/use-cases/client/delete-client";
+import { GetClient } from "@/application/use-cases/client/get-client";
+import { ListClients } from "@/application/use-cases/client/list-clients";
+import { RestoreClient } from "@/application/use-cases/client/restore-client";
+import { SetClientStatus } from "@/application/use-cases/client/set-client-status";
+import { UpdateClient } from "@/application/use-cases/client/update-client";
 import { AcceptInvitation } from "@/application/use-cases/member/accept-invitation";
 import { ChangeMemberRole } from "@/application/use-cases/member/change-member-role";
 import { GetInvitation } from "@/application/use-cases/member/get-invitation";
@@ -99,6 +105,30 @@ export function renameWorkspace(): RenameWorkspace {
 
 export function createClient(): CreateClient {
   return new CreateClient(clients(), activityLogger(), transactions());
+}
+
+export function updateClient(): UpdateClient {
+  return new UpdateClient(clients(), activityLogger(), transactions());
+}
+
+export function setClientStatus(): SetClientStatus {
+  return new SetClientStatus(clients(), activityLogger(), transactions());
+}
+
+export function deleteClient(): DeleteClient {
+  return new DeleteClient(clients(), activityLogger(), transactions());
+}
+
+export function restoreClient(): RestoreClient {
+  return new RestoreClient(clients(), activityLogger(), transactions());
+}
+
+export function listClients(): ListClients {
+  return new ListClients(clients());
+}
+
+export function getClient(): GetClient {
+  return new GetClient(clients(), projects());
 }
 
 function createProject(): CreateProject {

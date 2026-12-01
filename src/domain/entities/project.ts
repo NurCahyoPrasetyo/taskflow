@@ -1,3 +1,5 @@
+import type { ProjectStatus } from "../value-objects/project-status";
+
 export const PROJECT_NAME_MAX_LENGTH = 100;
 
 export type Project = {
@@ -6,10 +8,14 @@ export type Project = {
   clientId: string;
   name: string;
   slug: string;
+  status: ProjectStatus;
 };
 
 /** Baris daftar project beserta nama client-nya. */
 export type ProjectListItem = Project & { clientName: string };
+
+/** Filter tambahan daftar project, misal project milik satu client di detail client. */
+export type ProjectListFilter = { clientId?: string };
 
 /**
  * Project mana yang boleh dilihat user: semua project di workspace (`project.view_all`),

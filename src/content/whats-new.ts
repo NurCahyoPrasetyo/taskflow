@@ -17,6 +17,33 @@ export type WhatsNewEntry = {
 // Entri terbaru di atas. Aturan isi: docs/03-guides/conventions.md#whats-new-untuk-pengguna
 export const whatsNew: WhatsNewEntry[] = [
   {
+    version: "0.10.0",
+    date: "2026-12-01",
+    title: "Data client dalam satu tempat",
+    items: [
+      {
+        type: "baru",
+        text: "Menu Client kini berisi daftar semua klien lengkap dengan PIC, email, telepon, warna, dan catatan.",
+      },
+      {
+        type: "baru",
+        text: "Cari klien dari kode, nama, atau nama PIC, dan saring yang masih aktif atau sudah tidak aktif.",
+      },
+      {
+        type: "baru",
+        text: "Tambah dan ubah klien langsung dari panel di samping, tanpa pindah halaman.",
+      },
+      {
+        type: "baru",
+        text: "Buka satu klien untuk melihat project-nya dan riwayat perubahannya.",
+      },
+      {
+        type: "peningkatan",
+        text: "Klien yang sudah tidak bekerja sama bisa dinonaktifkan tanpa kehilangan datanya, dan hapus klien bisa diurungkan.",
+      },
+    ],
+  },
+  {
     version: "0.9.0",
     date: "2026-12-01",
     title: "Ajak tim ke workspace",

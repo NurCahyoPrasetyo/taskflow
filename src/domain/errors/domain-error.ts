@@ -56,6 +56,16 @@ export class RoleInUseError extends DomainError {
   }
 }
 
+/** Client masih punya project aktif, jadi tidak bisa dihapus. */
+export class ClientInUseError extends DomainError {
+  constructor(readonly activeProjects: number) {
+    super(
+      `client still has ${activeProjects} active projects`,
+      "client_in_use",
+    );
+  }
+}
+
 /**
  * Aturan anggota yang dilanggar: hanya Owner yang boleh mengatur Owner, Owner terakhir
  * tidak boleh hilang, dan anggota tidak bisa menonaktifkan dirinya sendiri.

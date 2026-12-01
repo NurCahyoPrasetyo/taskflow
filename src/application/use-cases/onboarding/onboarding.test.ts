@@ -67,6 +67,7 @@ describe("CreateClient", () => {
         changes: {
           code: { before: null, after: "NUSA" },
           name: { before: null, after: "PT Nusantara Digital" },
+          isActive: { before: null, after: true },
         },
       }),
     ]);
@@ -237,13 +238,10 @@ describe("SetUpFirstProject", () => {
   it("Member tanpa project.manage ditolak", async () => {
     const store = new InMemoryStore();
     const ctx = store.addWorkspace("user-1", "Member");
-    const client = {
-      id: store.nextId(),
-      workspaceId: ctx.workspaceId,
+    const client = store.addClient(ctx.workspaceId, {
       code: "NUSA",
       name: "Nusantara",
-    };
-    store.clients.push(client);
+    });
 
     await expect(
       useCases(store).setUpFirstProject.execute(ctx, {

@@ -1,4 +1,5 @@
 import {
+  ClientInUseError,
   ForbiddenError,
   InvitationEmailMismatchError,
   InvitationUnavailableError,
@@ -68,6 +69,9 @@ export function domainErrorMessage(error: unknown): string | null {
     return PROTECTED_ROLE_MESSAGES[error.action];
   }
   if (error instanceof RoleInUseError) return roleInUseMessage(error);
+  if (error instanceof ClientInUseError) {
+    return `Client ini masih punya ${error.activeProjects} project aktif. Arsipkan project-nya dulu, atau nonaktifkan client saja.`;
+  }
   if (error instanceof MemberRuleError) return MEMBER_RULE_MESSAGES[error.rule];
   if (error instanceof InvitationUnavailableError) {
     return INVITATION_UNAVAILABLE_MESSAGES[error.reason];

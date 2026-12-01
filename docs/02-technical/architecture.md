@@ -36,7 +36,7 @@ src/
 │  ├─ (invite)/invite/[token]     # terima undangan; terpisah dari (auth) agar user yang masuk tidak dialihkan
 │  ├─ (onboarding)/onboarding, onboarding/client, onboarding/project
 │  ├─ (app)/today, projects, projects/[slug], board, calendar, reports,
-│  │       clients, activity, whats-new, settings/(members|roles|labels|data)
+│  │       clients, clients/[id], activity, whats-new, settings/(members|roles|labels|data)
 │  └─ api/auth/[...all]/route.ts # Better Auth handler
 │  └─ api/export/route.ts        # streaming export
 ├─ domain/
@@ -159,7 +159,7 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 ## Log aktivitas
 
 - Port `ActivityLogger.log(actor, entry)` di `application/ports/activity-logger.ts`; implementasi `DrizzleActivityLogger` menulis lewat `executor(db)` sehingga ikut transaksi `TransactionRunner` yang sedang berjalan: mutasi gagal → log batal, log gagal → mutasi batal (dibuktikan `tests/integration/activity-log.test.ts`).
-- Wajib dipanggil di setiap use case yang mengubah data, di dalam `tx.run` yang sama. Review PR/task menolak use case mutasi tanpa log. Saat ini: `CreateWorkspace`, `RenameWorkspace`, `CreateClient`, `CreateProject`, `CreateTask` (`SetUpFirstProject` lewat use case di dalamnya), `CreateRole`, `RenameRole`, `UpdateRolePermissions`, `DeleteRole`, `InviteMember`, `RevokeInvitation`, `AcceptInvitation`, `ChangeMemberRole`, `SetMemberStatus`.
+- Wajib dipanggil di setiap use case yang mengubah data, di dalam `tx.run` yang sama. Review PR/task menolak use case mutasi tanpa log. Saat ini: `CreateWorkspace`, `RenameWorkspace`, `CreateClient`, `CreateProject`, `CreateTask` (`SetUpFirstProject` lewat use case di dalamnya), `CreateRole`, `RenameRole`, `UpdateRolePermissions`, `DeleteRole`, `InviteMember`, `RevokeInvitation`, `AcceptInvitation`, `ChangeMemberRole`, `SetMemberStatus`, `UpdateClient`, `SetClientStatus`, `DeleteClient`, `RestoreClient`.
 - `actor` = `{ workspaceId, user }`; `RequestContext` memenuhinya. Use case sebelum ada workspace (`CreateWorkspace`) memakai workspace yang baru dibuat.
 - `entry` = `entityType`, `entityId`, `action`, `entityLabel` (nama yang mudah dikenali untuk kalimat), `changes`. Nilai `entityType`/`action` yang sah ada di `domain/entities/activity.ts` (`ACTIVITY_ENTITY_TYPES`, `ACTIVITY_ACTIONS`); task baru menambah nilai dan template di sana.
 - `changes` dibuat dengan `diffChanges(before, after)`: hanya field yang berubah (data baru: `before = {}`), Date jadi ISO string. Field sensitif (`password`, `token`, `token_hash`, `accessToken`, `secret`, ...) selalu dibuang, juga oleh `createActivityLog` bila terlanjur dikirim.
@@ -167,7 +167,7 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 - `metadata` berisi IP (`x-forwarded-for`) dan user agent request, diisi container lewat `headers()`.
 - Masuk/keluar dicatat hook Better Auth `databaseHooks.session.create.after` / `delete.after` (`infrastructure/activity/session-activity.ts`) di workspace aktif user (`entityType = user`, aksi `logged_in`/`logged_out`). User tanpa workspace (tepat setelah daftar) tidak dicatat; gagal mencatat hanya ditulis ke log server dan tidak menggagalkan masuk/keluar.
 - Baca: `ListActivity` (halaman `/activity`: filter anggota, jenis data, aksi, rentang tanggal WIB inklusif; 30 per halaman, Sebelumnya/Berikutnya) dan `GetEntityHistory` (tab Riwayat, 50 terbaru satu data). Tanpa `activity.view_all` keduanya hanya mengembalikan aksi user sendiri dan filter anggota disembunyikan. Filter dari URL yang rusak diabaikan, bukan error.
-- UI: molecules `ActivityList` (dikelompokkan per hari WIB), `ActivityFilters` (form GET `next/form`), `PaginationLinks`; organism `HistoryTab` (data lewat props) dipakai di Pengaturan → Riwayat workspace, nanti di detail client/project/task.
+- UI: molecules `ActivityList` (dikelompokkan per hari WIB), `ActivityFilters` (form GET `next/form`), `PaginationLinks`; organism `HistoryTab` (data lewat props) dipakai di Pengaturan → Riwayat workspace dan tab Riwayat detail client, nanti di detail project/task.
 - Pengecualian: penanda pribadi milik user sendiri yang bukan data kerja, yaitu status baca What's New (`user_preference.last_seen_version`), tidak dicatat dan tidak butuh permission. Use case-nya tetap lewat `TransactionRunner`.
 
 ## Permission
@@ -190,6 +190,14 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 - Pengaturan → Anggota (`/settings/members`): semua anggota melihat daftar anggota; undangan tertunda, form undang, dan kontrol ubah hanya untuk `member.manage`. Pilihan role Owner hanya muncul untuk Owner.
 - `ListMembers` sengaja menjalankan query berurutan: query paralel (`Promise.all`) di luar transaksi lewat transaction pooler Supabase pernah membuat koneksi macet di status `ClientRead` sampai pool habis dan semua halaman menggantung.
 
+## Client
+
+- Halaman `/clients` (semua anggota boleh melihat): `ListClients` menerima `search` (kode, nama, nama PIC; `ILIKE` dengan `%`/`_` di-escape) dan `status` (`active`/`inactive`) dari URL; nilai rusak diabaikan. Tabel (`ClientTable`) menampilkan jumlah project aktif per client lewat subquery `GROUP BY`. Filter memakai `ClientFilters` (form GET `next/form`).
+- Tambah/ubah di panel samping `ClientFormSheet` (`Sheet` + `useActionState`): satu server action `saveClientAction(clientId | null)`; panel ditutup dan toast tampil setelah tersimpan. Teks pilihan kosong disimpan sebagai `null`; email, telepon, dan warna (`#rrggbb`, pilihan `CLIENT_COLORS`) divalidasi di `dto/client.ts`. Kode wajib saat mengubah dan harus unik (`ConflictError` → pesan per field).
+- Detail `/clients/[id]`: `GetClient` mengembalikan client + project-nya dengan `projectVisibility(ctx)` yang sama seperti halaman Project (`ProjectRepository.list(..., { clientId })`); id rusak atau client terhapus → `NotFoundError` → `notFound()`. Tab Project dan Riwayat memakai atom `Tabs`.
+- Mutasi (permission `client.manage`): `UpdateClient` (hanya field yang berubah dicatat; tanpa perubahan tidak ditulis), `SetClientStatus` (`deactivated`/`activated`), `DeleteClient` (soft delete; `assertClientDeletable` menolak bila masih ada project aktif, project arsip tidak menghalangi → `ClientInUseError`), `RestoreClient` (tombol Urungkan di toast). Hapus tidak memakai dialog konfirmasi karena bisa diurungkan.
+- Client nonaktif tetap bisa dibuka dan project-nya tetap ada; menyembunyikannya dari pilihan client saat membuat project dikerjakan di T-11.
+
 ## Export & import
 
 - Format file: `{ meta: { format_version, app_version, exported_at, workspace }, data: { clients: [], projects: [], ... } }`.
@@ -201,9 +209,9 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 
 | Tingkat | Isi saat ini | Aturan |
 | --- | --- | --- |
-| Atoms | shadcn/ui (`Button`, `Input`, `Textarea`, `Checkbox`, `Badge`, `Avatar`, `Kbd`, `Spinner`, `DropdownMenu`, `AlertDialog`, `Sheet`, `Toaster`, ...) + `Icon`, `NativeSelect` | Tanpa logika bisnis |
-| Molecules | `FormField`, `FormAlert`, `StatusPill`, `PriorityBadge`, `SearchBox`, `EmptyState`, `ConfirmDialog`, `WhatsNewEntryCard`, `OnboardingSteps`, `ActivityList`, `ActivityFilters`, `PaginationLinks`, `CopyLinkField`, `DateText` (+ label `PERMISSION_LABELS`) | Data lewat props, tidak memanggil server action |
-| Organisms | `Sidebar`, `Header`, `UserMenu`, `MarkWhatsNewSeen`, form auth, form onboarding, `WorkspaceNameForm`, `HistoryTab`, `RolePermissionTable`, `CreateRoleForm`, `CustomRoleItem`, `InviteMemberForm`, `PendingInvitationItem`, `MemberItem`, `AcceptInvitationButton` | Boleh memanggil server action |
+| Atoms | shadcn/ui (`Button`, `Input`, `Textarea`, `Checkbox`, `Badge`, `Avatar`, `Kbd`, `Spinner`, `DropdownMenu`, `AlertDialog`, `Sheet`, `Tabs`, `Toaster`, ...) + `Icon`, `NativeSelect` | Tanpa logika bisnis |
+| Molecules | `FormField`, `FormAlert`, `StatusPill`, `PriorityBadge`, `SearchBox`, `EmptyState`, `ConfirmDialog`, `WhatsNewEntryCard`, `OnboardingSteps`, `ActivityList`, `ActivityFilters`, `PaginationLinks`, `CopyLinkField`, `DateText`, `ClientCodeBadge`/`ClientColorDot`, `ClientFilters` (+ label `PERMISSION_LABELS`, `CLIENT_COLOR_LABELS`) | Data lewat props, tidak memanggil server action |
+| Organisms | `Sidebar`, `Header`, `UserMenu`, `MarkWhatsNewSeen`, form auth, form onboarding, `WorkspaceNameForm`, `HistoryTab`, `RolePermissionTable`, `CreateRoleForm`, `CustomRoleItem`, `InviteMemberForm`, `PendingInvitationItem`, `MemberItem`, `AcceptInvitationButton`, `ClientFormSheet`, `ClientTable`, `ClientActions` | Boleh memanggil server action |
 | Templates | `AppShell`, `PageLayout`, `ComingSoonPage`, `OnboardingLayout`, `AuthCardLayout` | Kerangka tanpa data; isi lewat props/slot |
 
 - Layout `(app)` membungkus semua halaman dengan `AppShell`: sidebar (desktop) atau laci `Sheet` (HP, < 768 px), bar atas berisi `UserMenu`, dan footer versi dari `package.json`. Data user untuk header diambil di layout dalam `<Suspense>` sendiri.
@@ -225,6 +233,7 @@ Better Auth (email + kata sandi) hanya dipakai di infrastructure; lapisan lain m
 - Helper form server action (`FormState`, `fieldErrorsOf`, `formText`) ada di `presentation/actions/form-state.ts` (bukan file `"use server"`).
 - Mutasi di client memakai optimistic update + toast dengan tombol **Urungkan** (memanggil use case kebalikan, mis. restore). Pakai `useUndoToast()` dari `presentation/hooks` (durasi 5 detik).
 - Dialog konfirmasi (`ConfirmDialog`) hanya untuk aksi yang tidak bisa diurungkan, misal hapus permanen.
+- Next.js 16 menyimpan halaman yang baru ditinggalkan secara tersembunyi di DOM, jadi id elemen bisa bentrok antar-halaman (misal `field-name` dari form Daftar). Form baru memberi `FormField` id berawalan modul (`client-name`), dan e2e memakai teks persis (`exact: true`) bila teks yang sama mungkin ada di halaman tersembunyi.
 
 ## Testing
 

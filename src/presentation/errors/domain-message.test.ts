@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ClientInUseError,
   ConflictError,
   ForbiddenError,
   InvitationEmailMismatchError,
@@ -24,6 +25,12 @@ describe("domainErrorMessage", () => {
     );
     expect(domainErrorMessage(new NotFoundError("label", "l-1"))).toBe(
       "Data tidak ditemukan.",
+    );
+  });
+
+  it("menjelaskan client yang masih punya project aktif", () => {
+    expect(domainErrorMessage(new ClientInUseError(2))).toBe(
+      "Client ini masih punya 2 project aktif. Arsipkan project-nya dulu, atau nonaktifkan client saja.",
     );
   });
 

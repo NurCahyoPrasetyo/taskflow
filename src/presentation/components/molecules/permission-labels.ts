@@ -15,7 +15,7 @@ export const PERMISSION_LABELS: Record<
   },
   "client.manage": {
     label: "Kelola data client",
-    description: "Tambah, ubah, dan nonaktifkan client.",
+    description: "Tambah, ubah, nonaktifkan, dan hapus client.",
   },
   "project.manage": {
     label: "Buat & kelola project",

@@ -4,6 +4,23 @@ Semua perubahan penting dicatat di file ini. Format mengikuti [Keep a Changelog]
 
 ## [Belum dirilis]
 
+## [0.10.0] - 2026-12-01
+
+### Ditambahkan
+
+- Halaman Client (`/clients`): tabel dengan kode berwarna, PIC, kontak, jumlah project aktif, dan status; pencarian kode/nama/PIC dan filter aktif/nonaktif lewat URL; tambah dan ubah client di panel samping (`ClientFormSheet`) (T-10).
+- Detail client (`/clients/[id]`): info PIC/email/telepon/catatan, tab Project (mengikuti visibilitas project) dan tab Riwayat; tombol Ubah, Nonaktifkan/Aktifkan lagi, dan Hapus dengan toast Urungkan (T-10).
+- Use case `UpdateClient`, `SetClientStatus`, `DeleteClient` (soft delete), `RestoreClient`, `ListClients`, `GetClient`; semua mutasi butuh `client.manage` dan tercatat di log aktivitas (`updated`, `activated`/`deactivated`, `deleted`, `restored`) (T-10).
+- Aturan domain `assertClientDeletable` + `ClientInUseError`: client yang masih punya project aktif tidak bisa dihapus; pilihan warna `CLIENT_COLORS` (T-10).
+- Atom `Tabs` (shadcn/ui), molecules `ClientCodeBadge`/`ClientColorDot` dan `ClientFilters`, organisms `ClientTable` dan `ClientActions` (T-10).
+- Test use case client, test integrasi `DrizzleClientRepository` (pencarian, hitung project aktif, soft delete, pulihkan), dan e2e tambah → ubah → nonaktifkan serta hapus → urungkan (T-10).
+
+### Diubah
+
+- `CreateClient` menerima PIC, email, telepon, warna, dan catatan; log client baru ikut mencatat isian tersebut dan status aktif (T-10).
+- `Project` membawa `status`, dan `ProjectRepository.list` menerima filter `clientId`; `InMemoryStore` punya `addClient`/`addProject` (T-10).
+- `FormField` menerima `id` khusus. Form client memakai id `client-*` karena halaman yang dibuka sebelumnya (misal Daftar) bisa masih tersimpan tersembunyi dengan id `field-name` yang sama, sehingga label tidak terhubung ke input yang benar (T-10).
+
 ## [0.9.0] - 2026-12-01
 
 ### Ditambahkan
