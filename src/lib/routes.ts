@@ -7,6 +7,7 @@ export const ONBOARDING_PROJECT_PATH = "/onboarding/project";
 /** Halaman pertama setelah masuk. */
 export const APP_HOME_PATH = "/today";
 export const MEMBERS_PATH = "/settings/members";
+export const LABELS_PATH = "/settings/labels";
 export const CLIENTS_PATH = "/clients";
 
 export const PROJECTS_PATH = "/projects";

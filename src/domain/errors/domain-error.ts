@@ -73,6 +73,30 @@ export class ClientInUseError extends DomainError {
   }
 }
 
+/** Pindah status yang tidak diizinkan, misal tugas Selesai langsung ke Tertahan. */
+export class TaskStatusTransitionError extends DomainError {
+  constructor(
+    readonly from: string,
+    readonly to: string,
+  ) {
+    super(`task status cannot change from ${from} to ${to}`, "task_status");
+  }
+}
+
+/** Checklist satu tugas sudah mencapai batas jumlah poin. */
+export class ChecklistFullError extends DomainError {
+  constructor(readonly max: number) {
+    super(`checklist already has ${max} items`, "checklist_full");
+  }
+}
+
+/** Urungkan tidak bisa lagi karena datanya sudah diubah setelah itu. */
+export class UndoUnavailableError extends DomainError {
+  constructor() {
+    super("nothing to undo or data changed since", "undo_unavailable");
+  }
+}
+
 /**
  * Aturan anggota yang dilanggar: hanya Owner yang boleh mengatur Owner, Owner terakhir
  * tidak boleh hilang, dan anggota tidak bisa menonaktifkan dirinya sendiri.

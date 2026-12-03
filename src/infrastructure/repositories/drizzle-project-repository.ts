@@ -5,8 +5,6 @@ import {
   exists,
   ilike,
   inArray,
-  isNotNull,
-  isNull,
   ne,
   or,
   type SQL,
@@ -31,6 +29,7 @@ import {
   user,
 } from "../db/schema";
 import { likePattern } from "./like-pattern";
+import { visibleProject } from "./visible-project";
 
 const columns = {
   id: project.id,
@@ -62,32 +61,12 @@ const withStatus = <T extends { status: string }>(row: T) => ({
 export class DrizzleProjectRepository implements ProjectRepository {
   constructor(private readonly db: Database) {}
 
-  /**
-   * Syarat project terlihat: di workspace ini, belum dihapus (atau sudah, bila `deleted`), dan,
-   * tanpa `project.view_all`, user tercatat sebagai project member.
-   */
   private visible(
     workspaceId: string,
     visibility: ProjectVisibility,
     deleted = false,
   ): SQL | undefined {
-    return and(
-      eq(project.workspaceId, workspaceId),
-      deleted ? isNotNull(project.deletedAt) : isNull(project.deletedAt),
-      visibility.scope === "member"
-        ? exists(
-            executor(this.db)
-              .select({ projectId: projectMember.projectId })
-              .from(projectMember)
-              .where(
-                and(
-                  eq(projectMember.projectId, project.id),
-                  eq(projectMember.userId, visibility.userId),
-                ),
-              ),
-          )
-        : undefined,
-    );
+    return visibleProject(this.db, workspaceId, visibility, deleted);
   }
 
   /** Cocok dengan nama, alamat, atau salah satu alias project. */

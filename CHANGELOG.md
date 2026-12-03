@@ -4,6 +4,25 @@ Semua perubahan penting dicatat di file ini. Format mengikuti [Keep a Changelog]
 
 ## [Belum dirilis]
 
+## [0.12.0] - 2026-12-01
+
+### Ditambahkan
+
+- Entity `Task` lengkap (deskripsi markdown, prioritas P0–P4, tenggat, penanggung jawab, `startedAt`/`completedAt`) dengan aturan pindah status `changeTaskStatus`: tugas berjalan boleh pindah ke status mana pun, tugas Selesai/Dibatalkan harus dibuka lagi (Belum mulai/Dikerjakan) dulu; `startedAt` diisi sekali saat Dikerjakan/Selesai, `completedAt` saat Selesai dan dikosongkan saat dibuka lagi (T-12).
+- Penanda `taskIndicators`: "Terlambat X hari" (tenggat lewat, belum ditutup) dan "Tertunda X hari" (Tertahan, atau Belum mulai padahal pernah dikerjakan), dihitung per hari kalender Jakarta lewat `domain/value-objects/calendar-date.ts` (T-12).
+- Use case `GetTask`, `ListProjectTasks`, `UpdateTask` (isian + label), `ChangeTaskStatus`, `UndoTaskStatusChange` (mengembalikan status dan waktu dari log `status_changed` terakhir user), `DeleteTask`/`RestoreTask` (soft delete; tugas orang lain butuh `task.delete_any`), `AddChecklistItem`, `UpdateChecklistItem`, `MoveChecklistItem`, `DeleteChecklistItem` (T-12).
+- Label workspace: entity `Label`, `LabelRepository` + `DrizzleLabelRepository`, use case `ListLabels`, `CreateLabel`, `UpdateLabel`, `DeleteLabel` (permission `workspace.manage`, nama unik tanpa beda huruf besar/kecil), halaman Pengaturan → Label (`/settings/labels`) (T-12).
+- Halaman project: tab Daftar tugas (`TaskList`, tombol Tambah tugas `TaskFormSheet`) dan panel detail tugas `TaskDetailSheet` lewat `?task=<id>` berisi status (dengan toast Urungkan), isian, label, checklist, Riwayat, dan Hapus dengan toast Urungkan (T-12).
+- Log aktivitas: jenis data `label`, kalimat untuk ubah judul, label, dan checklist tugas (tambah, centang, ubah, hapus, urutan) (T-12).
+- Molecules `TaskIndicators`, `LabelBadge`, `DueDateText`, `MarkdownText` (react-markdown + remark-gfm, tanpa HTML mentah); organisms `TaskList`, `TaskFormSheet`, `TaskDetailSheet`, `TaskStatusControl`, `TaskEditForm`, `TaskChecklist`, `LabelItem`, `CreateLabelForm` (T-12).
+- Test unit transisi status dan penanda, use case tugas/label (termasuk `task.delete_any`), test integrasi `DrizzleTaskRepository`/`DrizzleLabelRepository`, dan e2e buat tugas → ubah status → urungkan → selesai → hapus → urungkan (T-12).
+
+### Diubah
+
+- `CreateTask` menerima deskripsi, prioritas, dan tenggat; `TaskRepository` diperluas (detail, daftar per project, ubah, soft delete, label, checklist) (T-12).
+- Syarat project terlihat dipindah ke `infrastructure/repositories/visible-project.ts` dan dipakai bersama query project dan tugas (T-12).
+- `DrizzleActivityLogger` mengisi `created_at` dengan `clock_timestamp()` sehingga beberapa log dalam satu transaksi tetap berurutan (sebelumnya sama persis karena `now()`) (T-12).
+
 ## [0.11.0] - 2026-12-01
 
 ### Ditambahkan

@@ -27,6 +27,7 @@ import { DrizzleClientRepository } from "@/infrastructure/repositories/drizzle-c
 import { DrizzleMemberRepository } from "@/infrastructure/repositories/drizzle-member-repository";
 import { DrizzleProjectRepository } from "@/infrastructure/repositories/drizzle-project-repository";
 import { DrizzleRoleRepository } from "@/infrastructure/repositories/drizzle-role-repository";
+import { DrizzleTaskRepository } from "@/infrastructure/repositories/drizzle-task-repository";
 import { DrizzleUserPreferenceRepository } from "@/infrastructure/repositories/drizzle-user-preference-repository";
 import { DrizzleWorkspaceRepository } from "@/infrastructure/repositories/drizzle-workspace-repository";
 
@@ -107,12 +108,14 @@ describe.skipIf(!url)("log aktivitas (integrasi)", () => {
     const before = await logsOf(ctx.workspaceId);
 
     // Project + lognya ditulis lebih dulu, lalu membuat tugas gagal di transaksi yang sama.
-    const failingTasks: TaskRepository = {
-      nextPosition: async () => 1,
-      create: async () => {
-        throw new Boom();
+    const failingTasks: TaskRepository = Object.assign(
+      new DrizzleTaskRepository(db),
+      {
+        create: async () => {
+          throw new Boom();
+        },
       },
-    };
+    );
     const setUp = new SetUpFirstProject(
       new CreateProject(clients, projects, activity, tx),
       new CreateTask(projects, failingTasks, activity, tx),

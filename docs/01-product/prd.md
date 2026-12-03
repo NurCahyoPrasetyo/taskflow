@@ -168,6 +168,8 @@ Aturan:
 - Anggota yang dinonaktifkan tidak bisa membuka workspace, tetapi tugas dan riwayatnya tetap; ia bisa diaktifkan lagi atau diundang ulang.
 - MVP: satu akun hanya di satu workspace (belum ada pindah workspace), jadi undangan ditolak bila akun sudah aktif di workspace lain.
 - Pengaturan → Role: tabel centang permission per role (Owner terkunci), tambah role sendiri (mulai tanpa akses), ganti nama dan hapus role buatan sendiri. Nama role bawaan (Owner, Admin, Member) tetap dan tidak bisa dihapus; role yang masih dipakai anggota atau undangan tertunda tidak bisa dihapus. Semua anggota bisa melihat tabel; yang mengubah butuh "Kelola anggota & role".
+- Tugas buatan sendiri boleh dihapus dengan "Buat & ubah task"; tugas buatan orang lain butuh "Hapus task milik orang lain". Hapus tugas bisa diurungkan.
+- Label dipakai semua anggota di tugas; menambah, mengubah, dan menghapus label (Pengaturan → Label) butuh "Ubah pengaturan workspace".
 - Pengecekan permission dilakukan di use case (lapisan application), bukan hanya disembunyikan di UI.
 - Better Auth hanya dipakai untuk akun dan sesi (user, session, account, verification). Workspace, member, role, permission, dan undangan dibuat sendiri agar role dinamis bisa diatur penuh.
 
@@ -228,7 +230,7 @@ stateDiagram-v2
     note right of Blocked : Todo + Blocked = Pending
 ```
 
-Pending di list.txt dipecah dua: Todo (belum mulai) dan Blocked (menunggu sesuatu), sehingga alasan tertundanya terlihat. Dropped bisa dicapai dari status mana pun. Status Backlog sengaja tidak dipakai: lima status sudah cukup dan lebih mudah dipahami orang awam; task "nanti saja" cukup berstatus Todo tanpa due date.
+Pending di list.txt dipecah dua: Todo (belum mulai) dan Blocked (menunggu sesuatu), sehingga alasan tertundanya terlihat. Tugas yang masih berjalan (Todo, On Progress, Blocked) boleh pindah ke status mana pun, termasuk Dropped dan langsung Done. Tugas yang sudah ditutup (Done, Dropped) harus dibuka lagi ke Todo atau On Progress dulu sebelum bisa Blocked/Dropped/Done lagi; tombol Urungkan tetap bisa mengembalikan status sebelumnya. Status Backlog sengaja tidak dipakai: lima status sudah cukup dan lebih mudah dipahami orang awam; task "nanti saja" cukup berstatus Todo tanpa due date.
 
 **Tampilan utama (MVP)**
 

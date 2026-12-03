@@ -26,11 +26,13 @@ import {
   type Role,
   type RoleDraft,
 } from "@/domain/entities/role";
-import type { Task } from "@/domain/entities/task";
+import { sameLabelName, type Label } from "@/domain/entities/label";
+import type { ChecklistItem, Task } from "@/domain/entities/task";
 import type { Workspace } from "@/domain/entities/workspace";
 import type { ActivityLogRepository } from "@/domain/repositories/activity-log-repository";
 import type { ClientRepository } from "@/domain/repositories/client-repository";
 import type { InvitationRepository } from "@/domain/repositories/invitation-repository";
+import type { LabelRepository } from "@/domain/repositories/label-repository";
 import type { MemberRepository } from "@/domain/repositories/member-repository";
 import type { ProjectRepository } from "@/domain/repositories/project-repository";
 import type { RoleRepository } from "@/domain/repositories/role-repository";
@@ -94,6 +96,14 @@ function toClient(stored: StoredClient): Client {
 
 export type StoredProject = Project & { deletedAt?: Date | null };
 
+export type StoredTask = Task & { deletedAt?: Date | null };
+
+function toTask(stored: StoredTask): Task {
+  const task: Partial<StoredTask> = { ...stored };
+  delete task.deletedAt;
+  return task as Task;
+}
+
 function toProject(stored: StoredProject): Project {
   const project: Partial<StoredProject> & { createdBy?: string } = {
     ...stored,
@@ -124,7 +134,12 @@ export class InMemoryStore {
   /** Pasangan project member (`project_member`). */
   projectMembers: { projectId: string; userId: string }[] = [];
   invitations: StoredInvitation[] = [];
-  tasks: Task[] = [];
+  /** Tugas beserta penanda soft delete (`deletedAt`). */
+  tasks: StoredTask[] = [];
+  labels: Label[] = [];
+  /** Pasangan tugas–label (`task_label`). */
+  taskLabels: { taskId: string; labelId: string }[] = [];
+  checklistItems: ChecklistItem[] = [];
   activityLogs: ActivityLog[] = [];
   defaultWorkspace = new Map<string, string>();
   /** Nama user untuk `listUsers`; bawaan `User <id>` seperti `userContext()`. */
@@ -736,9 +751,21 @@ export class InMemoryStore {
   readonly taskRepository: TaskRepository = {
     create: async (input) => {
       this.scope(input.workspaceId);
-      const task: Task = { ...input, id: this.nextId(), status: "todo" };
+      const task: StoredTask = {
+        description: null,
+        priority: 2,
+        dueDate: null,
+        assigneeId: null,
+        ...input,
+        id: this.nextId(),
+        status: "todo",
+        startedAt: null,
+        completedAt: null,
+        createdAt: this.now(),
+        deletedAt: null,
+      };
       this.tasks.push(task);
-      return task;
+      return toTask(task);
     },
     nextPosition: async (workspaceId, projectId) => {
       this.scope(workspaceId);
@@ -749,7 +776,209 @@ export class InMemoryStore {
         .map((t) => t.position);
       return Math.max(0, ...positions) + 1;
     },
+    findById: async (workspaceId, id, visibility) => {
+      const task = this.findTask(workspaceId, id, false);
+      const project = task && this.visibleProject(task, visibility);
+      if (!task || !project) return null;
+      return {
+        ...toTask(task),
+        projectName: project.name,
+        projectSlug: project.slug,
+        assigneeName: task.assigneeId ? this.nameOf(task.assigneeId) : null,
+      };
+    },
+    findDeletedById: async (workspaceId, id, visibility) => {
+      const task = this.findTask(workspaceId, id, true);
+      return task && this.visibleProject(task, visibility)
+        ? toTask(task)
+        : null;
+    },
+    listByProject: async (workspaceId, projectId) =>
+      this.tasks
+        .filter(
+          (t) =>
+            t.workspaceId === this.scope(workspaceId) &&
+            t.projectId === projectId &&
+            !t.deletedAt,
+        )
+        .sort((a, b) => a.position - b.position)
+        .map((t) => {
+          const checklist = this.checklistOf(t.id);
+          return {
+            ...toTask(t),
+            assigneeName: t.assigneeId ? this.nameOf(t.assigneeId) : null,
+            labels: this.labelsOf(t.id),
+            checklistTotal: checklist.length,
+            checklistDone: checklist.filter((i) => i.isDone).length,
+          };
+        }),
+    update: async (workspaceId, id, changes) => {
+      const task = this.tasks.find(
+        (t) => t.workspaceId === this.scope(workspaceId) && t.id === id,
+      );
+      if (task) Object.assign(task, changes);
+    },
+    softDelete: async (workspaceId, id) => {
+      const task = this.findTask(workspaceId, id, false);
+      if (task) task.deletedAt = this.now();
+    },
+    restore: async (workspaceId, id) => {
+      const task = this.findTask(workspaceId, id, true);
+      if (task) task.deletedAt = null;
+    },
+    listLabels: async (workspaceId, taskId) => {
+      this.scope(workspaceId);
+      return this.labelsOf(taskId);
+    },
+    replaceLabels: async (workspaceId, taskId, labelIds) => {
+      this.scope(workspaceId);
+      this.taskLabels = [
+        ...this.taskLabels.filter((tl) => tl.taskId !== taskId),
+        ...labelIds.map((labelId) => ({ taskId, labelId })),
+      ];
+    },
+    listChecklist: async (workspaceId, taskId) => {
+      this.scope(workspaceId);
+      return this.checklistOf(taskId).map((item) => ({ ...item }));
+    },
+    addChecklistItem: async (workspaceId, input) => {
+      this.scope(workspaceId);
+      const item = { ...input, id: this.nextId(), isDone: false };
+      this.checklistItems.push(item);
+      return { ...item };
+    },
+    updateChecklistItem: async (workspaceId, taskId, id, changes) => {
+      this.scope(workspaceId);
+      const item = this.checklistItems.find(
+        (i) => i.taskId === taskId && i.id === id,
+      );
+      if (item) Object.assign(item, changes);
+    },
+    deleteChecklistItem: async (workspaceId, taskId, id) => {
+      this.scope(workspaceId);
+      this.checklistItems = this.checklistItems.filter(
+        (i) => !(i.taskId === taskId && i.id === id),
+      );
+    },
   };
+
+  private findTask(workspaceId: string, id: string, deleted: boolean) {
+    return this.tasks.find(
+      (t) =>
+        t.workspaceId === this.scope(workspaceId) &&
+        t.id === id &&
+        Boolean(t.deletedAt) === deleted,
+    );
+  }
+
+  /** Project tugas bila belum dihapus dan terlihat oleh user. */
+  private visibleProject(task: StoredTask, visibility: ProjectVisibility) {
+    return this.visibleProjects(task.workspaceId, visibility).find(
+      (p) => p.id === task.projectId,
+    );
+  }
+
+  private labelsOf(taskId: string): Label[] {
+    const ids = new Set(
+      this.taskLabels
+        .filter((tl) => tl.taskId === taskId)
+        .map((tl) => tl.labelId),
+    );
+    return this.labels
+      .filter((l) => ids.has(l.id))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((l) => ({ ...l }));
+  }
+
+  private checklistOf(taskId: string): ChecklistItem[] {
+    return this.checklistItems
+      .filter((i) => i.taskId === taskId)
+      .sort((a, b) => a.position - b.position);
+  }
+
+  readonly labelRepository: LabelRepository = {
+    list: async (workspaceId) =>
+      this.labels
+        .filter((l) => l.workspaceId === this.scope(workspaceId))
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((l) => ({
+          ...l,
+          taskCount: this.taskLabels.filter(
+            (tl) =>
+              tl.labelId === l.id &&
+              this.tasks.some((t) => t.id === tl.taskId && !t.deletedAt),
+          ).length,
+        })),
+    findById: async (workspaceId, id) => {
+      const label = this.labels.find(
+        (l) => l.workspaceId === this.scope(workspaceId) && l.id === id,
+      );
+      return label ? { ...label } : null;
+    },
+    findByIds: async (workspaceId, ids) =>
+      this.labels
+        .filter(
+          (l) =>
+            l.workspaceId === this.scope(workspaceId) && ids.includes(l.id),
+        )
+        .map((l) => ({ ...l })),
+    isNameTaken: async (workspaceId, name, exceptId) =>
+      this.labels.some(
+        (l) =>
+          l.workspaceId === this.scope(workspaceId) &&
+          l.id !== exceptId &&
+          sameLabelName(l.name, name),
+      ),
+    create: async (input) => {
+      this.scope(input.workspaceId);
+      const label = { ...input, id: this.nextId() };
+      this.labels.push(label);
+      return { ...label };
+    },
+    update: async (workspaceId, id, changes) => {
+      const label = this.labels.find(
+        (l) => l.workspaceId === this.scope(workspaceId) && l.id === id,
+      );
+      if (label) Object.assign(label, changes);
+    },
+    delete: async (workspaceId, id) => {
+      this.scope(workspaceId);
+      this.labels = this.labels.filter((l) => l.id !== id);
+      this.taskLabels = this.taskLabels.filter((tl) => tl.labelId !== id);
+    },
+  };
+
+  /** Label langsung ke store (tanpa use case dan log). */
+  addLabel(workspaceId: string, name: string, color: string | null = null) {
+    const label: Label = { id: this.nextId(), workspaceId, name, color };
+    this.labels.push(label);
+    return label;
+  }
+
+  /** Tugas langsung ke store (tanpa use case dan log); penanggung jawab = pembuatnya. */
+  addTask(
+    workspaceId: string,
+    input: Pick<Task, "projectId" | "title" | "createdBy"> &
+      Partial<StoredTask>,
+  ): StoredTask {
+    const task: StoredTask = {
+      id: this.nextId(),
+      workspaceId,
+      description: null,
+      status: "todo",
+      priority: 2,
+      dueDate: null,
+      position: this.tasks.length + 1,
+      assigneeId: input.createdBy,
+      startedAt: null,
+      completedAt: null,
+      createdAt: this.now(),
+      deletedAt: null,
+      ...input,
+    };
+    this.tasks.push(task);
+    return task;
+  }
 
   /** Client langsung ke store (tanpa use case dan log). */
   addClient(

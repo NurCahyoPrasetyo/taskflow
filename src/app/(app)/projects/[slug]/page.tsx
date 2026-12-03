@@ -4,10 +4,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import type { ProjectPageDto } from "@/application/dto/project";
+import type { TaskPageDto } from "@/application/dto/task";
 import { NotFoundError } from "@/domain/errors/domain-error";
-import { getEntityHistory, getProject } from "@/lib/container";
+import {
+  getEntityHistory,
+  getProject,
+  getTask,
+  listProjectTasks,
+} from "@/lib/container";
 import { getRequestContext } from "@/lib/request-context";
-import { clientPath, PROJECTS_PATH } from "@/lib/routes";
+import { clientPath, projectPath, PROJECTS_PATH } from "@/lib/routes";
 import { Badge } from "@/presentation/components/atoms/badge";
 import { Icon } from "@/presentation/components/atoms/icon";
 import { Spinner } from "@/presentation/components/atoms/spinner";
@@ -26,6 +32,9 @@ import { ProjectStatusBadge } from "@/presentation/components/molecules/project-
 import { HistoryTab } from "@/presentation/components/organisms/history-tab";
 import { ProjectActions } from "@/presentation/components/organisms/project-actions";
 import { ProjectMembers } from "@/presentation/components/organisms/project-members";
+import { TaskDetailSheet } from "@/presentation/components/organisms/task-detail-sheet";
+import { TaskFormSheet } from "@/presentation/components/organisms/task-form-sheet";
+import { TaskList } from "@/presentation/components/organisms/task-list";
 
 export const metadata: Metadata = { title: "Project · TaskFlow" };
 
@@ -52,6 +61,64 @@ async function ProjectHistory({ projectId }: { projectId: string }) {
     entityId: projectId,
   });
   return <HistoryTab entries={entries} idPrefix="riwayat-project" />;
+}
+
+async function ProjectTasks({ projectId }: { projectId: string }) {
+  const ctx = await getRequestContext();
+  const tasks = await listProjectTasks().execute(ctx, { projectId });
+  const addButton = ctx.can("task.create") ? (
+    <TaskFormSheet projectId={projectId} />
+  ) : null;
+
+  if (tasks.length === 0) {
+    return (
+      <EmptyState
+        icon={ListTodo}
+        title="Belum ada tugas"
+        description="Catat pekerjaan untuk project ini supaya progresnya terlihat."
+        action={addButton}
+      />
+    );
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      {addButton ? <div className="self-end">{addButton}</div> : null}
+      <TaskList tasks={tasks} />
+    </div>
+  );
+}
+
+/** Panel detail tugas, terbuka bila alamat berisi `?task=<id>`. */
+async function TaskPanel({
+  params,
+  searchParams,
+}: PageProps<"/projects/[slug]">) {
+  const [{ slug }, { task: taskId }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+  if (typeof taskId !== "string") return null;
+  const ctx = await getRequestContext();
+  let page: TaskPageDto;
+  try {
+    page = await getTask().execute(ctx, { taskId });
+  } catch (error) {
+    // Tugas yang sudah dihapus atau tidak terlihat: panel tidak dibuka.
+    if (error instanceof NotFoundError) return null;
+    throw error;
+  }
+  const history = await getEntityHistory().execute(ctx, {
+    entityType: "task",
+    entityId: page.task.id,
+  });
+  return (
+    <TaskDetailSheet
+      key={page.task.id}
+      {...page}
+      history={history}
+      closeHref={projectPath(slug)}
+    />
+  );
 }
 
 async function ProjectDetail({
@@ -141,11 +208,9 @@ async function ProjectDetail({
           <TabsTrigger value="riwayat">Riwayat</TabsTrigger>
         </TabsList>
         <TabsContent value="daftar" className="pt-2">
-          <EmptyState
-            icon={ListTodo}
-            title="Sedang disiapkan"
-            description="Daftar tugas project ini akan tampil di sini pada pembaruan berikutnya."
-          />
+          <Suspense fallback={<Spinner />}>
+            <ProjectTasks projectId={project.id} />
+          </Suspense>
         </TabsContent>
         <TabsContent value="board" className="pt-2">
           <EmptyState
@@ -172,10 +237,18 @@ async function ProjectDetail({
   );
 }
 
-export default function ProjectPage({ params }: PageProps<"/projects/[slug]">) {
+export default function ProjectPage({
+  params,
+  searchParams,
+}: PageProps<"/projects/[slug]">) {
   return (
-    <Suspense fallback={<Spinner />}>
-      <ProjectDetail params={params} />
-    </Suspense>
+    <>
+      <Suspense fallback={<Spinner />}>
+        <ProjectDetail params={params} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <TaskPanel params={params} searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }

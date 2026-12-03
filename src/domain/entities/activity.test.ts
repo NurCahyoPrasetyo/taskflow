@@ -250,6 +250,65 @@ describe("activitySummary", () => {
     ).toBe('Sari mengeluarkan Budi dari project "Website Toko"');
   });
 
+  it("judul, label, dan checklist tugas", () => {
+    const task = {
+      actorName: "Sari",
+      entityType: "task" as const,
+      action: "updated" as const,
+      entityLabel: "Fix PDF",
+    };
+    const item = (before: unknown, after: unknown) =>
+      activitySummary({
+        ...task,
+        changes: { checklistItem: { before, after } },
+      });
+    expect(
+      activitySummary({
+        ...task,
+        changes: { title: { before: "Fix", after: "Fix PDF" } },
+      }),
+    ).toBe('Sari mengubah judul tugas dari "Fix" menjadi "Fix PDF"');
+    expect(
+      activitySummary({
+        ...task,
+        changes: { labels: { before: null, after: ["bug"] } },
+      }),
+    ).toBe('Sari mengubah label tugas "Fix PDF"');
+    const test = { title: "Tulis test", done: false };
+    expect(item(null, test)).toBe(
+      'Sari menambahkan "Tulis test" ke checklist tugas "Fix PDF"',
+    );
+    expect(item(test, { ...test, done: true })).toBe(
+      'Sari mencentang "Tulis test" di checklist tugas "Fix PDF"',
+    );
+    expect(item({ ...test, done: true }, test)).toBe(
+      'Sari menghapus centang "Tulis test" di checklist tugas "Fix PDF"',
+    );
+    expect(item(test, { ...test, title: "Tulis e2e" })).toBe(
+      'Sari mengubah "Tulis test" menjadi "Tulis e2e" di checklist tugas "Fix PDF"',
+    );
+    expect(item(test, null)).toBe(
+      'Sari menghapus "Tulis test" dari checklist tugas "Fix PDF"',
+    );
+    expect(
+      activitySummary({
+        ...task,
+        changes: { checklistOrder: { before: ["a", "b"], after: ["b", "a"] } },
+      }),
+    ).toBe('Sari mengubah urutan checklist tugas "Fix PDF"');
+  });
+
+  it("label workspace", () => {
+    expect(
+      activitySummary({
+        actorName: "Sari",
+        entityType: "label",
+        action: "created",
+        entityLabel: "bug",
+      }),
+    ).toBe('Sari membuat label "bug"');
+  });
+
   it("tanpa pelaku ditulis sebagai Sistem", () => {
     expect(
       activitySummary({

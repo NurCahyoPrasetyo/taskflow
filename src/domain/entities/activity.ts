@@ -10,6 +10,7 @@ export const ACTIVITY_ENTITY_TYPES = [
   "role",
   "member",
   "invitation",
+  "label",
 ] as const;
 
 export type ActivityEntityType = (typeof ACTIVITY_ENTITY_TYPES)[number];
@@ -138,6 +139,7 @@ const ENTITY_NOUNS: Record<ActivityEntityType, string> = {
   role: "role",
   member: "anggota",
   invitation: "undangan",
+  label: "label",
 };
 
 const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
@@ -156,6 +158,33 @@ function statusLabel(value: unknown): string {
 }
 
 const quote = (value: unknown) => `"${String(value ?? "")}"`;
+
+/** Satu poin checklist di `changes.checklistItem` (null = belum ada / sudah dihapus). */
+type ChecklistSnapshot = { title: string; done: boolean } | null;
+
+function checklistSummary(
+  actor: string,
+  label: string,
+  { before, after }: { before: unknown; after: unknown },
+): string {
+  const from = before as ChecklistSnapshot;
+  const to = after as ChecklistSnapshot;
+  if (!from && to) {
+    return `${actor} menambahkan ${quote(to.title)} ke checklist tugas ${label}`;
+  }
+  if (from && !to) {
+    return `${actor} menghapus ${quote(from.title)} dari checklist tugas ${label}`;
+  }
+  if (from && to && from.done !== to.done) {
+    return to.done
+      ? `${actor} mencentang ${quote(to.title)} di checklist tugas ${label}`
+      : `${actor} menghapus centang ${quote(to.title)} di checklist tugas ${label}`;
+  }
+  if (from && to && from.title !== to.title) {
+    return `${actor} mengubah ${quote(from.title)} menjadi ${quote(to.title)} di checklist tugas ${label}`;
+  }
+  return `${actor} mengubah checklist tugas ${label}`;
+}
 
 type SummaryInput = {
   actorName: string | null;
@@ -203,6 +232,19 @@ export function activitySummary({
       }
       if (fields.length === 1 && changes?.permissions) {
         return `${actor} mengubah akses ${noun} ${label}`;
+      }
+      const title = changes?.title;
+      if (fields.length === 1 && title) {
+        return `${actor} mengubah judul ${noun} dari ${quote(title.before)} menjadi ${quote(title.after)}`;
+      }
+      if (fields.length === 1 && changes?.labels) {
+        return `${actor} mengubah label ${noun} ${label}`;
+      }
+      if (fields.length === 1 && changes?.checklistItem) {
+        return checklistSummary(actor, label, changes.checklistItem);
+      }
+      if (fields.length === 1 && changes?.checklistOrder) {
+        return `${actor} mengubah urutan checklist ${noun} ${label}`;
       }
       return `${actor} mengubah ${noun} ${label}`;
     }

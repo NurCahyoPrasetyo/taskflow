@@ -176,7 +176,7 @@ erDiagram
         uuid id PK
         uuid workspace_id FK
         text actor_id FK "null bila sistem"
-        text entity_type "workspace | client | project | task | user | role | member | invitation"
+        text entity_type "workspace | client | project | task | user | role | member | invitation | label"
         text entity_id
         text action "created | updated | deleted | restored | status_changed | logged_in | logged_out | revoked | joined | deactivated | activated | archived | member_added | member_removed"
         text summary "kalimat siap tampil"
@@ -231,7 +231,9 @@ Skema di kode: `src/infrastructure/db/schema.ts`; migrasi: `src/infrastructure/d
 | Alias project | Disimpan huruf kecil dengan spasi dirapikan (`normalizeProjectAlias`), jadi unik per workspace tanpa beda huruf besar/kecil. Baris alias project yang di-soft delete tetap ada (alias tetap miliknya sampai dipulihkan); mengubah alias mengganti semua baris alias project tersebut |
 | Urutan board | `position` bertipe `double precision` agar drag & drop cukup mengubah satu baris |
 | Log aktivitas | Hanya insert, tidak pernah di-update/dihapus oleh aplikasi. `changes` hanya menyimpan field yang berubah (null bila tidak ada), tanpa field sensitif. Nilai `entity_type`/`action` tidak diberi CHECK constraint agar task berikutnya bisa menambah jenis tanpa migrasi; nilai sah ada di `src/domain/entities/activity.ts`. Masuk/keluar dicatat dengan `entity_type = user` |
-| Laporan harian | Diambil dari `activity_log` dengan `action = 'status_changed'` dan `entity_type = 'task'` |
+| Laporan harian | Diambil dari `activity_log` dengan `action = 'status_changed'` dan `entity_type = 'task'`. `changes` log ini memuat `status` (dan `startedAt`/`completedAt` bila berubah) sebelum/sesudah. `created_at` diisi `clock_timestamp()` oleh aplikasi sehingga log dalam satu transaksi tetap berurutan |
+| Waktu tugas | `started_at` diisi sekali saat tugas pertama kali Dikerjakan/Selesai dan tetap terisi walaupun tugas kembali ke Belum mulai (dasar "tertunda X hari"); `completed_at` diisi saat Selesai dan dikosongkan saat tugas dibuka lagi. Aturan pindah status ada di `src/domain/entities/task.ts` |
+| Label | Nama unik per workspace; index `label_workspace_name_idx` membedakan huruf besar/kecil, jadi aplikasi mengecek tanpa beda huruf besar/kecil sebelum menyimpan. Hapus label = hard delete, `task_label` ikut terhapus (cascade) |
 | What's New | Tidak ada tabel; isi dari `src/content/whats-new.ts`, status baca di `user_preference.last_seen_version` |
 | Cascade | Hapus workspace → hapus semua isinya. Hapus task (hard delete) → hapus checklist & task_label. Client tidak bisa di-hard delete bila masih punya project; project tidak bisa di-hard delete bila masih punya task (FK `no action`, bukan `restrict`, agar cascade dari workspace tetap jalan) |
 | Hapus user | `member`, `project_member`, `user_preference` ikut terhapus; `task.assignee_id` dan `activity_log.actor_id` menjadi null; kolom `created_by`/`owner_id`/`invited_by` menahan penghapusan |

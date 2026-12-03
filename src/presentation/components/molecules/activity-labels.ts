@@ -13,6 +13,7 @@ export const ACTIVITY_ENTITY_LABELS: Record<ActivityEntityType, string> = {
   role: "Role",
   member: "Anggota",
   invitation: "Undangan",
+  label: "Label",
 };
 
 export const ACTIVITY_ACTION_LABELS: Record<ActivityAction, string> = {

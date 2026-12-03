@@ -17,6 +17,33 @@ export type WhatsNewEntry = {
 // Entri terbaru di atas. Aturan isi: docs/03-guides/conventions.md#whats-new-untuk-pengguna
 export const whatsNew: WhatsNewEntry[] = [
   {
+    version: "0.12.0",
+    date: "2026-12-01",
+    title: "Catat dan selesaikan tugas",
+    items: [
+      {
+        type: "baru",
+        text: "Tambah tugas di halaman project, lalu buka tugasnya untuk mengisi deskripsi, prioritas, tenggat, penanggung jawab, dan label.",
+      },
+      {
+        type: "baru",
+        text: "Pindahkan tugas dari Belum mulai sampai Selesai. Salah pilih? Tekan Urungkan di pesan yang muncul.",
+      },
+      {
+        type: "baru",
+        text: "Pecah tugas jadi checklist kecil yang bisa dicentang dan diurutkan.",
+      },
+      {
+        type: "baru",
+        text: 'Tugas yang lewat tenggat ditandai "Terlambat", dan tugas yang lama tertahan ditandai "Tertunda" beserta jumlah harinya.',
+      },
+      {
+        type: "peningkatan",
+        text: "Buat label seperti bug atau deploy di Pengaturan → Label. Tugas yang terhapus bisa dikembalikan dengan Urungkan.",
+      },
+    ],
+  },
+  {
     version: "0.11.0",
     date: "2026-12-01",
     title: "Project untuk setiap client",

@@ -1,4 +1,5 @@
 import {
+  ChecklistFullError,
   ClientInUseError,
   ForbiddenError,
   InvitationEmailMismatchError,
@@ -7,6 +8,8 @@ import {
   NotFoundError,
   ProtectedRoleError,
   RoleInUseError,
+  TaskStatusTransitionError,
+  UndoUnavailableError,
 } from "@/domain/errors/domain-error";
 
 const NOT_FOUND_MESSAGES: Record<string, string> = {
@@ -17,6 +20,9 @@ const NOT_FOUND_MESSAGES: Record<string, string> = {
   member: "Anggota tidak ditemukan.",
   invitation:
     "Undangan tidak ditemukan. Mungkin sudah dibatalkan atau sudah dipakai.",
+  task: "Tugas tidak ditemukan. Mungkin sudah dihapus.",
+  label: "Label tidak ditemukan. Mungkin sudah dihapus.",
+  checklist: "Poin checklist tidak ditemukan. Mungkin sudah dihapus.",
 };
 
 const MEMBER_RULE_MESSAGES: Record<MemberRuleError["rule"], string> = {
@@ -78,6 +84,15 @@ export function domainErrorMessage(error: unknown): string | null {
   }
   if (error instanceof InvitationEmailMismatchError) {
     return "Undangan ini untuk email lain. Keluar dulu, lalu masuk atau daftar dengan email yang diundang.";
+  }
+  if (error instanceof TaskStatusTransitionError) {
+    return "Tugas yang sudah Selesai atau Dibatalkan perlu dibuka lagi dulu (pilih Belum mulai atau Dikerjakan).";
+  }
+  if (error instanceof UndoUnavailableError) {
+    return "Tidak bisa diurungkan karena statusnya sudah diubah lagi.";
+  }
+  if (error instanceof ChecklistFullError) {
+    return `Checklist sudah berisi ${error.max} poin. Hapus yang sudah tidak perlu dulu.`;
   }
   if (error instanceof NotFoundError) {
     return NOT_FOUND_MESSAGES[error.entity] ?? "Data tidak ditemukan.";

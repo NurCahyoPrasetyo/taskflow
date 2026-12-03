@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import type { ActivityLogger } from "@/application/ports/activity-logger";
 import {
   createActivityLog,
@@ -31,7 +32,9 @@ function compact(metadata: ActivityMetadata): ActivityMetadata | null {
 
 /**
  * Menulis log lewat `executor(db)`, jadi ikut transaksi `DrizzleTransactionRunner` yang
- * sedang berjalan: bila mutasinya gagal, log ikut dibatalkan.
+ * sedang berjalan: bila mutasinya gagal, log ikut dibatalkan. `created_at` diisi
+ * `clock_timestamp()` (waktu insert), bukan bawaan `now()` yang sama untuk satu transaksi,
+ * agar beberapa log dalam satu transaksi tetap berurutan (dipakai Urungkan pindah status).
  */
 export class DrizzleActivityLogger implements ActivityLogger {
   constructor(
@@ -45,6 +48,7 @@ export class DrizzleActivityLogger implements ActivityLogger {
       .values({
         ...createActivityLog(actor, entry),
         metadata: compact(await this.metadata()),
+        createdAt: sql`clock_timestamp()`,
       });
   }
 }

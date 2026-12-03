@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ChecklistFullError,
   ClientInUseError,
   ConflictError,
   ForbiddenError,
@@ -9,6 +10,8 @@ import {
   NotFoundError,
   ProtectedRoleError,
   RoleInUseError,
+  TaskStatusTransitionError,
+  UndoUnavailableError,
 } from "@/domain/errors/domain-error";
 import { domainErrorMessage } from "./domain-message";
 
@@ -23,9 +26,22 @@ describe("domainErrorMessage", () => {
     expect(domainErrorMessage(new NotFoundError("client", "c-1"))).toBe(
       "Client tidak ditemukan. Mungkin sudah dihapus.",
     );
-    expect(domainErrorMessage(new NotFoundError("label", "l-1"))).toBe(
+    expect(domainErrorMessage(new NotFoundError("task", "t-1"))).toBe(
+      "Tugas tidak ditemukan. Mungkin sudah dihapus.",
+    );
+    expect(domainErrorMessage(new NotFoundError("contact", "c-1"))).toBe(
       "Data tidak ditemukan.",
     );
+  });
+
+  it("menjelaskan aturan status, urungkan, dan checklist penuh", () => {
+    expect(
+      domainErrorMessage(new TaskStatusTransitionError("done", "blocked")),
+    ).toMatch(/perlu dibuka lagi dulu/);
+    expect(domainErrorMessage(new UndoUnavailableError())).toMatch(
+      /sudah diubah lagi/,
+    );
+    expect(domainErrorMessage(new ChecklistFullError(100))).toMatch(/100 poin/);
   });
 
   it("menjelaskan client yang masih punya project aktif", () => {

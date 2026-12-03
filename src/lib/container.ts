@@ -32,7 +32,23 @@ import { DeleteRole } from "@/application/use-cases/role/delete-role";
 import { ListRoles } from "@/application/use-cases/role/list-roles";
 import { RenameRole } from "@/application/use-cases/role/rename-role";
 import { UpdateRolePermissions } from "@/application/use-cases/role/update-role-permissions";
+import { systemClock } from "@/application/ports/clock";
+import { CreateLabel } from "@/application/use-cases/label/create-label";
+import { DeleteLabel } from "@/application/use-cases/label/delete-label";
+import { ListLabels } from "@/application/use-cases/label/list-labels";
+import { UpdateLabel } from "@/application/use-cases/label/update-label";
+import { AddChecklistItem } from "@/application/use-cases/task/add-checklist-item";
+import { ChangeTaskStatus } from "@/application/use-cases/task/change-task-status";
 import { CreateTask } from "@/application/use-cases/task/create-task";
+import { DeleteChecklistItem } from "@/application/use-cases/task/delete-checklist-item";
+import { DeleteTask } from "@/application/use-cases/task/delete-task";
+import { GetTask } from "@/application/use-cases/task/get-task";
+import { ListProjectTasks } from "@/application/use-cases/task/list-project-tasks";
+import { MoveChecklistItem } from "@/application/use-cases/task/move-checklist-item";
+import { RestoreTask } from "@/application/use-cases/task/restore-task";
+import { UndoTaskStatusChange } from "@/application/use-cases/task/undo-task-status-change";
+import { UpdateChecklistItem } from "@/application/use-cases/task/update-checklist-item";
+import { UpdateTask } from "@/application/use-cases/task/update-task";
 import { GetWhatsNewStatus } from "@/application/use-cases/whats-new/get-whats-new-status";
 import { MarkWhatsNewSeen } from "@/application/use-cases/whats-new/mark-whats-new-seen";
 import { CreateWorkspace } from "@/application/use-cases/workspace/create-workspace";
@@ -50,6 +66,7 @@ import { getDb } from "@/infrastructure/db/client";
 import { DrizzleTransactionRunner } from "@/infrastructure/db/drizzle-transaction-runner";
 import { DrizzleClientRepository } from "@/infrastructure/repositories/drizzle-client-repository";
 import { DrizzleInvitationRepository } from "@/infrastructure/repositories/drizzle-invitation-repository";
+import { DrizzleLabelRepository } from "@/infrastructure/repositories/drizzle-label-repository";
 import { DrizzleMemberRepository } from "@/infrastructure/repositories/drizzle-member-repository";
 import { DrizzleProjectRepository } from "@/infrastructure/repositories/drizzle-project-repository";
 import { DrizzleRoleRepository } from "@/infrastructure/repositories/drizzle-role-repository";
@@ -75,6 +92,8 @@ const clients = () => new DrizzleClientRepository(getDb());
 const projects = () => new DrizzleProjectRepository(getDb());
 const roles = () => new DrizzleRoleRepository(getDb());
 const invitations = () => new DrizzleInvitationRepository(getDb());
+const tasks = () => new DrizzleTaskRepository(getDb());
+const labels = () => new DrizzleLabelRepository(getDb());
 const invitationTokens = new CryptoInvitationTokens();
 // IP dan user agent request yang sedang berjalan ikut disimpan di metadata log.
 const activityLogger = () =>
@@ -185,13 +204,84 @@ export function removeProjectMember(): RemoveProjectMember {
   return new RemoveProjectMember(projects(), activityLogger(), transactions());
 }
 
-function createTask(): CreateTask {
-  return new CreateTask(
-    projects(),
-    new DrizzleTaskRepository(getDb()),
+export function createTask(): CreateTask {
+  return new CreateTask(projects(), tasks(), activityLogger(), transactions());
+}
+
+export function getTask(): GetTask {
+  return new GetTask(tasks(), labels(), members(), systemClock);
+}
+
+export function listProjectTasks(): ListProjectTasks {
+  return new ListProjectTasks(projects(), tasks(), systemClock);
+}
+
+export function updateTask(): UpdateTask {
+  return new UpdateTask(
+    tasks(),
+    labels(),
+    members(),
     activityLogger(),
     transactions(),
   );
+}
+
+export function changeTaskStatus(): ChangeTaskStatus {
+  return new ChangeTaskStatus(
+    tasks(),
+    activityLogger(),
+    transactions(),
+    systemClock,
+  );
+}
+
+export function undoTaskStatusChange(): UndoTaskStatusChange {
+  return new UndoTaskStatusChange(
+    tasks(),
+    activityLogs(),
+    activityLogger(),
+    transactions(),
+  );
+}
+
+export function deleteTask(): DeleteTask {
+  return new DeleteTask(tasks(), activityLogger(), transactions());
+}
+
+export function restoreTask(): RestoreTask {
+  return new RestoreTask(tasks(), activityLogger(), transactions());
+}
+
+export function addChecklistItem(): AddChecklistItem {
+  return new AddChecklistItem(tasks(), activityLogger(), transactions());
+}
+
+export function updateChecklistItem(): UpdateChecklistItem {
+  return new UpdateChecklistItem(tasks(), activityLogger(), transactions());
+}
+
+export function deleteChecklistItem(): DeleteChecklistItem {
+  return new DeleteChecklistItem(tasks(), activityLogger(), transactions());
+}
+
+export function moveChecklistItem(): MoveChecklistItem {
+  return new MoveChecklistItem(tasks(), activityLogger(), transactions());
+}
+
+export function listLabels(): ListLabels {
+  return new ListLabels(labels());
+}
+
+export function createLabel(): CreateLabel {
+  return new CreateLabel(labels(), activityLogger(), transactions());
+}
+
+export function updateLabel(): UpdateLabel {
+  return new UpdateLabel(labels(), activityLogger(), transactions());
+}
+
+export function deleteLabel(): DeleteLabel {
+  return new DeleteLabel(labels(), activityLogger(), transactions());
 }
 
 export function setUpFirstProject(): SetUpFirstProject {
