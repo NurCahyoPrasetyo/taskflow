@@ -4,7 +4,9 @@ import {
   isInvitePath,
   isPublicPath,
   loginPathFor,
+  projectSlugOf,
   safeRedirectPath,
+  taskPath,
 } from "./routes";
 
 describe("isPublicPath", () => {
@@ -67,4 +69,23 @@ describe("isInvitePath", () => {
       expect(isInvitePath(value)).toBe(false);
     }
   });
+});
+
+describe("projectSlugOf", () => {
+  it("membaca slug dari halaman project", () => {
+    expect(projectSlugOf("/projects/boss-catalog")).toBe("boss-catalog");
+    expect(projectSlugOf("/projects/boss-catalog/board")).toBe("boss-catalog");
+  });
+
+  it("null di halaman lain", () => {
+    expect(projectSlugOf("/projects")).toBeNull();
+    expect(projectSlugOf("/today")).toBeNull();
+    expect(projectSlugOf("/projects/%E0%A4%A")).toBeNull();
+  });
+});
+
+it("taskPath membuka panel detail tugas di halaman project", () => {
+  expect(taskPath("boss-catalog", "t-1")).toBe(
+    "/projects/boss-catalog?task=t-1",
+  );
 });

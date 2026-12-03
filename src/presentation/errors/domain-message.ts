@@ -7,6 +7,7 @@ import {
   MemberRuleError,
   NotFoundError,
   ProtectedRoleError,
+  QuickAddProjectRequiredError,
   RoleInUseError,
   TaskStatusTransitionError,
   UndoUnavailableError,
@@ -93,6 +94,11 @@ export function domainErrorMessage(error: unknown): string | null {
   }
   if (error instanceof ChecklistFullError) {
     return `Checklist sudah berisi ${error.max} poin. Hapus yang sudah tidak perlu dulu.`;
+  }
+  if (error instanceof QuickAddProjectRequiredError) {
+    return error.candidates > 1
+      ? "Ada beberapa project untuk client itu. Pilih salah satu dulu."
+      : "Pilih project untuk tugas ini dulu.";
   }
   if (error instanceof NotFoundError) {
     return NOT_FOUND_MESSAGES[error.entity] ?? "Data tidak ditemukan.";

@@ -83,6 +83,7 @@ describe("CreateTask dengan project yang tidak terlihat", () => {
     const createTask = new CreateTask(
       store.projectRepository,
       store.taskRepository,
+      store.labelRepository,
       store.activityLogger,
       directTx,
     );

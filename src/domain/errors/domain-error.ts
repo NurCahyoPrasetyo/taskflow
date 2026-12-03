@@ -90,6 +90,19 @@ export class ChecklistFullError extends DomainError {
   }
 }
 
+/**
+ * Quick add tanpa project: teks tidak diawali nama project yang dikenali (atau kode client
+ * dengan beberapa project) dan pengguna belum memilih.
+ */
+export class QuickAddProjectRequiredError extends DomainError {
+  constructor(readonly candidates: number) {
+    super(
+      `quick add needs a project (${candidates} candidates)`,
+      "quick_add_project",
+    );
+  }
+}
+
 /** Urungkan tidak bisa lagi karena datanya sudah diubah setelah itu. */
 export class UndoUnavailableError extends DomainError {
   constructor() {

@@ -17,6 +17,29 @@ export type WhatsNewEntry = {
 // Entri terbaru di atas. Aturan isi: docs/03-guides/conventions.md#whats-new-untuk-pengguna
 export const whatsNew: WhatsNewEntry[] = [
   {
+    version: "0.13.0",
+    date: "2026-12-03",
+    title: "Tambah tugas secepat mengetik",
+    items: [
+      {
+        type: "baru",
+        text: "Kolom Tambah tugas cepat di bagian atas setiap halaman: tulis satu baris, tekan Enter, selesai. Tekan N dari mana saja untuk langsung mengetik.",
+      },
+      {
+        type: "baru",
+        text: 'Tulis kode client atau nama project di depan, misal "bsc perbaiki PDF", dan tugas langsung masuk ke project itu. Tidak dikenali? Pilih project-nya dari daftar.',
+      },
+      {
+        type: "baru",
+        text: "Tambahan opsional di baris yang sama: !p1 untuk prioritas, #bug untuk label, @besok atau @25-12 untuk tenggat. Hasilnya terlihat dulu sebelum disimpan.",
+      },
+      {
+        type: "peningkatan",
+        text: "Saat membuka halaman project, tugas dari kolom cepat otomatis masuk ke project itu.",
+      },
+    ],
+  },
+  {
     version: "0.12.0",
     date: "2026-12-01",
     title: "Catat dan selesaikan tugas",

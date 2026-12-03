@@ -42,9 +42,11 @@ import { ChangeTaskStatus } from "@/application/use-cases/task/change-task-statu
 import { CreateTask } from "@/application/use-cases/task/create-task";
 import { DeleteChecklistItem } from "@/application/use-cases/task/delete-checklist-item";
 import { DeleteTask } from "@/application/use-cases/task/delete-task";
+import { GetQuickAddOptions } from "@/application/use-cases/task/get-quick-add-options";
 import { GetTask } from "@/application/use-cases/task/get-task";
 import { ListProjectTasks } from "@/application/use-cases/task/list-project-tasks";
 import { MoveChecklistItem } from "@/application/use-cases/task/move-checklist-item";
+import { QuickAddTask } from "@/application/use-cases/task/quick-add-task";
 import { RestoreTask } from "@/application/use-cases/task/restore-task";
 import { UndoTaskStatusChange } from "@/application/use-cases/task/undo-task-status-change";
 import { UpdateChecklistItem } from "@/application/use-cases/task/update-checklist-item";
@@ -205,7 +207,28 @@ export function removeProjectMember(): RemoveProjectMember {
 }
 
 export function createTask(): CreateTask {
-  return new CreateTask(projects(), tasks(), activityLogger(), transactions());
+  return new CreateTask(
+    projects(),
+    tasks(),
+    labels(),
+    activityLogger(),
+    transactions(),
+  );
+}
+
+export function getQuickAddOptions(): GetQuickAddOptions {
+  return new GetQuickAddOptions(projects(), labels());
+}
+
+export function quickAddTask(): QuickAddTask {
+  return new QuickAddTask(
+    projects(),
+    labels(),
+    createTask(),
+    createLabel(),
+    systemClock,
+    transactions(),
+  );
 }
 
 export function getTask(): GetTask {

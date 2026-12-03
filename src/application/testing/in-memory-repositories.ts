@@ -655,6 +655,11 @@ export class InMemoryStore {
       this.scope(workspaceId);
       return this.aliasesOf(projectId);
     },
+    listWorkspaceAliases: async (workspaceId) =>
+      this.projectAliases
+        .filter((a) => a.workspaceId === this.scope(workspaceId))
+        .map(({ projectId, alias }) => ({ projectId, alias }))
+        .sort((a, b) => a.alias.localeCompare(b.alias)),
     findTakenAliases: async (workspaceId, aliases, exceptProjectId) =>
       this.projectAliases
         .filter(

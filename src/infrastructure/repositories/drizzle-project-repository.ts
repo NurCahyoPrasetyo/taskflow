@@ -224,6 +224,16 @@ export class DrizzleProjectRepository implements ProjectRepository {
     return rows.map((row) => row.alias);
   }
 
+  async listWorkspaceAliases(
+    workspaceId: string,
+  ): Promise<{ projectId: string; alias: string }[]> {
+    return executor(this.db)
+      .select({ projectId: projectAlias.projectId, alias: projectAlias.alias })
+      .from(projectAlias)
+      .where(eq(projectAlias.workspaceId, workspaceId))
+      .orderBy(asc(projectAlias.alias));
+  }
+
   async findTakenAliases(
     workspaceId: string,
     aliases: readonly string[],

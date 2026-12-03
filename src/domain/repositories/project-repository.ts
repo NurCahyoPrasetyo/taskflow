@@ -63,6 +63,13 @@ export interface ProjectRepository {
   /** Alias satu project, urut abjad. */
   listAliases(workspaceId: string, projectId: string): Promise<string[]>;
   /**
+   * Semua alias di workspace (termasuk milik project yang dihapus; saring sendiri), untuk
+   * mengenali project di quick add tanpa query per project.
+   */
+  listWorkspaceAliases(
+    workspaceId: string,
+  ): Promise<{ projectId: string; alias: string }[]>;
+  /**
    * Alias dari `aliases` yang sudah dipakai project lain di workspace, termasuk project yang
    * dihapus (alias tetap miliknya agar bisa dipulihkan). `exceptProjectId` = project sendiri.
    */

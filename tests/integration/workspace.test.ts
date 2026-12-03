@@ -18,6 +18,7 @@ import {
 } from "@/infrastructure/db/drizzle-transaction-runner";
 import * as schema from "@/infrastructure/db/schema";
 import { DrizzleClientRepository } from "@/infrastructure/repositories/drizzle-client-repository";
+import { DrizzleLabelRepository } from "@/infrastructure/repositories/drizzle-label-repository";
 import { DrizzleMemberRepository } from "@/infrastructure/repositories/drizzle-member-repository";
 import { DrizzleProjectRepository } from "@/infrastructure/repositories/drizzle-project-repository";
 import { DrizzleRoleRepository } from "@/infrastructure/repositories/drizzle-role-repository";
@@ -55,6 +56,7 @@ describe.skipIf(!url)("workspace & onboarding (integrasi)", () => {
   const createTask = new CreateTask(
     projects,
     new DrizzleTaskRepository(db),
+    new DrizzleLabelRepository(db),
     activity,
     tx,
   );

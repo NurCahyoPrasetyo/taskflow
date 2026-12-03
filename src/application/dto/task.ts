@@ -64,6 +64,13 @@ const assigneeField = z
     "Penanggung jawab tidak ditemukan.",
   );
 
+/** Id label yang dipasang; dobel diambil sekali. */
+const labelIdsField = z
+  .array(z.uuid("Label tidak ditemukan."))
+  .max(TASK_LABELS_MAX, `Maksimal ${TASK_LABELS_MAX} label.`)
+  .optional()
+  .transform((ids) => [...new Set(ids ?? [])]);
+
 const descriptionField = optionalText(
   TASK_DESCRIPTION_MAX_LENGTH,
   `Deskripsi maksimal ${TASK_DESCRIPTION_MAX_LENGTH} huruf.`,
@@ -75,6 +82,7 @@ export const createTaskSchema = z.object({
   description: descriptionField,
   priority: priorityField,
   dueDate: dueDateField,
+  labelIds: labelIdsField,
 });
 
 export type CreateTaskInput = z.input<typeof createTaskSchema>;
@@ -86,11 +94,7 @@ export const updateTaskSchema = z.object({
   priority: priorityField,
   dueDate: dueDateField,
   assigneeId: assigneeField,
-  labelIds: z
-    .array(z.uuid("Label tidak ditemukan."))
-    .max(TASK_LABELS_MAX, `Maksimal ${TASK_LABELS_MAX} label.`)
-    .optional()
-    .transform((ids) => [...new Set(ids ?? [])]),
+  labelIds: labelIdsField,
 });
 
 export type UpdateTaskInput = z.input<typeof updateTaskSchema>;

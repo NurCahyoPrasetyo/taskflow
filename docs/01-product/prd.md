@@ -184,7 +184,7 @@ MVP fokus pada tiga hal: input cepat, status yang terbawa otomatis, dan laporan 
 | Role management: undang user, role bawaan + permission yang bisa diatur (tabel centang), tambahkan anggota ke project | MVP | Asana / Jira | Akses bisa diatur tanpa ubah kode |
 | Kalender bulanan/mingguan: task tampil di due date, klik tanggal untuk tambah task | MVP | Asana Calendar | Melihat beban kerja dan tenggat |
 | CRUD Task, subtask/checklist, prioritas P0–P4, label, due date | MVP | Trello card | Inti aplikasi |
-| Quick add: satu baris teks, contoh `bsc fix pdf spec size !p1 #bug` | MVP | Todoist | Secepat menulis di list.txt |
+| Quick add: satu baris teks, contoh `bsc fix pdf spec size !p1 #bug @besok`, di bar atas semua halaman (shortcut N) dengan pratinjau sebelum disimpan. Project tidak dikenali → pilih dari daftar; label yang belum ada dibuat otomatis bila user boleh mengelola workspace, selain itu dilewati; `@dd-mm` = tanggal terdekat mulai hari ini | MVP | Todoist | Secepat menulis di list.txt |
 | View "Today": On Progress + Pending + jatuh tempo, dikelompokkan per project | MVP | Asana My Tasks | Pengganti blok harian |
 | View List per project dengan filter status/prioritas/label | MVP | Asana List | Navigasi utama |
 | View Board (kanban) per status, drag & drop | MVP | Trello | Visual progres |

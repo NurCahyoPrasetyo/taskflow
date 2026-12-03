@@ -25,6 +25,7 @@ import {
 import * as schema from "@/infrastructure/db/schema";
 import { DrizzleClientRepository } from "@/infrastructure/repositories/drizzle-client-repository";
 import { DrizzleMemberRepository } from "@/infrastructure/repositories/drizzle-member-repository";
+import { DrizzleLabelRepository } from "@/infrastructure/repositories/drizzle-label-repository";
 import { DrizzleProjectRepository } from "@/infrastructure/repositories/drizzle-project-repository";
 import { DrizzleRoleRepository } from "@/infrastructure/repositories/drizzle-role-repository";
 import { DrizzleTaskRepository } from "@/infrastructure/repositories/drizzle-task-repository";
@@ -118,7 +119,13 @@ describe.skipIf(!url)("log aktivitas (integrasi)", () => {
     );
     const setUp = new SetUpFirstProject(
       new CreateProject(clients, projects, activity, tx),
-      new CreateTask(projects, failingTasks, activity, tx),
+      new CreateTask(
+        projects,
+        failingTasks,
+        new DrizzleLabelRepository(db),
+        activity,
+        tx,
+      ),
       tx,
     );
 

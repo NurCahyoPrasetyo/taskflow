@@ -14,6 +14,7 @@ import { DeleteTask } from "@/application/use-cases/task/delete-task";
 import { GetTask } from "@/application/use-cases/task/get-task";
 import { ListProjectTasks } from "@/application/use-cases/task/list-project-tasks";
 import { MoveChecklistItem } from "@/application/use-cases/task/move-checklist-item";
+import { QuickAddTask } from "@/application/use-cases/task/quick-add-task";
 import { RestoreTask } from "@/application/use-cases/task/restore-task";
 import { UndoTaskStatusChange } from "@/application/use-cases/task/undo-task-status-change";
 import { UpdateChecklistItem } from "@/application/use-cases/task/update-checklist-item";
@@ -57,7 +58,7 @@ describe.skipIf(!url)("task & label (integrasi)", { timeout: 60_000 }, () => {
   const activity = new DrizzleActivityLogger(db);
   const logs = new DrizzleActivityLogRepository(db);
   const resolve = new ResolveRequestContext(members, preferences);
-  const createTask = new CreateTask(projects, tasks, activity, tx);
+  const createTask = new CreateTask(projects, tasks, labels, activity, tx);
   const getTask = new GetTask(tasks, labels, members, systemClock);
   const listTasks = new ListProjectTasks(projects, tasks, systemClock);
   const updateTask = new UpdateTask(tasks, labels, members, activity, tx);
@@ -244,6 +245,54 @@ describe.skipIf(!url)("task & label (integrasi)", { timeout: 60_000 }, () => {
           { taskId },
         ),
       ).rejects.toBeInstanceOf(NotFoundError);
+    });
+  });
+
+  it("quick add: alias dikenali, label baru dibuat, semuanya tercatat dalam satu transaksi", async () => {
+    await withProject(async (owner, projectId) => {
+      await projects.replaceAliases(owner.workspaceId, projectId, ["bsc"]);
+      const quickAdd = new QuickAddTask(
+        projects,
+        labels,
+        createTask,
+        createLabel,
+        { now: () => new Date("2026-12-03T03:00:00Z") },
+        tx,
+      );
+
+      const result = await quickAdd.execute(owner, {
+        text: "bsc fix pdf spec size !p1 #bug @besok",
+      });
+
+      expect(result).toMatchObject({
+        projectSlug: "katalog",
+        createdLabels: ["bug"],
+        task: { title: "fix pdf spec size", projectId },
+      });
+      const task = await tasks.findById(owner.workspaceId, result.task.id, {
+        scope: "all",
+      });
+      expect(task).toMatchObject({ priority: 1, dueDate: "2026-12-04" });
+      expect(
+        (await tasks.listLabels(owner.workspaceId, result.task.id)).map(
+          (l) => l.name,
+        ),
+      ).toEqual(["bug"]);
+      expect(await projects.listWorkspaceAliases(owner.workspaceId)).toEqual([
+        { projectId, alias: "bsc" },
+      ]);
+      const created = await executor(db)
+        .select({ entityType: schema.activityLog.entityType })
+        .from(schema.activityLog)
+        .where(
+          and(
+            eq(schema.activityLog.workspaceId, owner.workspaceId),
+            eq(schema.activityLog.action, "created"),
+          ),
+        );
+      expect(created.map((row) => row.entityType)).toEqual(
+        expect.arrayContaining(["label", "task"]),
+      );
     });
   });
 });

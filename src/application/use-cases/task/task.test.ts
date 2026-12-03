@@ -44,7 +44,13 @@ function setup(roleName: "Owner" | "Admin" | "Member" = "Member") {
     clock,
     ctx,
     project,
-    create: new CreateTask(store.projectRepository, tasks, log, directTx),
+    create: new CreateTask(
+      store.projectRepository,
+      tasks,
+      store.labelRepository,
+      log,
+      directTx,
+    ),
     get: new GetTask(
       tasks,
       store.labelRepository,

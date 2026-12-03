@@ -1,6 +1,6 @@
 import { cache, Suspense } from "react";
 import { latestWhatsNewVersion } from "@/content/whats-new";
-import { getWhatsNewStatus } from "@/lib/container";
+import { getQuickAddOptions, getWhatsNewStatus } from "@/lib/container";
 import { getRequestContext } from "@/lib/request-context";
 import { Header } from "@/presentation/components/organisms/header";
 import { Sidebar } from "@/presentation/components/organisms/sidebar";
@@ -15,8 +15,14 @@ async function RequireSession({ children }: { children: React.ReactNode }) {
 }
 
 async function CurrentUserHeader() {
-  const { user } = await getRequestContext();
-  return <Header user={{ name: user.name, email: user.email }} />;
+  const ctx = await getRequestContext();
+  const quickAdd = await getQuickAddOptions().execute(ctx);
+  return (
+    <Header
+      user={{ name: ctx.user.name, email: ctx.user.email }}
+      quickAdd={quickAdd}
+    />
+  );
 }
 
 // Sidebar dirender dua kali (desktop + laci HP); status cukup dibaca sekali per request.

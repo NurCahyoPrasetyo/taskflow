@@ -22,6 +22,22 @@ export function projectPath(slug: string): string {
   return `${PROJECTS_PATH}/${encodeURIComponent(slug)}`;
 }
 
+/** Halaman project dengan panel detail satu tugas terbuka. */
+export function taskPath(projectSlug: string, taskId: string): string {
+  return `${projectPath(projectSlug)}?task=${encodeURIComponent(taskId)}`;
+}
+
+/** Slug project dari path halaman project (`/projects/<slug>/...`), selain itu null. */
+export function projectSlugOf(pathname: string): string | null {
+  const match = /^\/projects\/([^/?#]+)/.exec(pathname);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]!);
+  } catch {
+    return null;
+  }
+}
+
 const INVITE_PREFIX = "/invite/";
 
 /** Halaman terima undangan untuk token ini. */

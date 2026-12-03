@@ -9,6 +9,7 @@ import {
   MemberRuleError,
   NotFoundError,
   ProtectedRoleError,
+  QuickAddProjectRequiredError,
   RoleInUseError,
   TaskStatusTransitionError,
   UndoUnavailableError,
@@ -42,6 +43,15 @@ describe("domainErrorMessage", () => {
       /sudah diubah lagi/,
     );
     expect(domainErrorMessage(new ChecklistFullError(100))).toMatch(/100 poin/);
+  });
+
+  it("meminta memilih project saat quick add", () => {
+    expect(domainErrorMessage(new QuickAddProjectRequiredError(0))).toBe(
+      "Pilih project untuk tugas ini dulu.",
+    );
+    expect(domainErrorMessage(new QuickAddProjectRequiredError(2))).toMatch(
+      /beberapa project/,
+    );
   });
 
   it("menjelaskan client yang masih punya project aktif", () => {

@@ -21,6 +21,7 @@ function useCases(store: InMemoryStore) {
   const createTask = new CreateTask(
     store.projectRepository,
     store.taskRepository,
+    store.labelRepository,
     store.activityLogger,
     directTx,
   );

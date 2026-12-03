@@ -4,6 +4,21 @@ Semua perubahan penting dicatat di file ini. Format mengikuti [Keep a Changelog]
 
 ## [Belum dirilis]
 
+## [0.13.0] - 2026-12-03
+
+### Ditambahkan
+
+- Parser quick add di domain (`domain/value-objects/quick-add.ts`): `parseQuickAdd` membaca `<kode client/alias project> <judul> !p0-4 #label @dd-mm`, juga `@dd-mm-yyyy`, `@hariini`, `@besok`, `@lusa`; `@dd-mm` = tanggal terdekat mulai hari ini. Kata di depan dicocokkan ke alias, slug, atau nama project (sampai 4 kata, terpanjang dulu), lalu kode client. Token yang tidak sah (`!p9`, `@rizaldi`, `#12`, `@31-02`) tetap menjadi judul. `quickAddTitle` mengembalikan kata di depan ke judul bila pengguna memilih project lain (T-13).
+- Use case `QuickAddTask` (parse ulang di server, pilih project dari teks/pilihan pengguna, buat label yang belum ada bila punya `workspace.manage` atau lewati, lalu `CreateTask`, semua dalam satu transaksi) dan `GetQuickAddOptions` (project aktif yang terlihat + alias + kode client, label, izin membuat label); error `QuickAddProjectRequiredError` (T-13).
+- Kolom quick add di bar atas (`QuickAddBar`) dengan pratinjau `QuickAddPreview` (judul, project, prioritas, label, tenggat), pilihan project bila tidak dikenali (dipersempit ke project client bila kode client punya beberapa project), project halaman yang sedang dibuka sebagai bawaan, shortcut `N`, Enter simpan, Esc batal; toast dengan tombol Buka (T-13).
+- `ProjectRepository.listWorkspaceAliases`, helper `taskPath` dan `projectSlugOf` di `lib/routes.ts` (T-13).
+- Test unit parser (20 contoh + tanggal), use case quick add, test integrasi quick add dengan database, dan e2e tambah tugas lewat quick add dalam 2 interaksi (T-13).
+
+### Diubah
+
+- `CreateTask` menerima `labelIds` (label ikut dicatat di log `created`) dan butuh `LabelRepository` (T-13).
+- `Header` menampilkan quick add di tengah bar atas; tulisan TaskFlow di desktop disembunyikan (`md:hidden`) agar tidak memakan tempat (T-13).
+
 ## [0.12.0] - 2026-12-01
 
 ### Ditambahkan

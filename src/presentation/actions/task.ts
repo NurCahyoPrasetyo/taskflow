@@ -1,8 +1,12 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { ZodError } from "zod";
 import { createTaskSchema, updateTaskSchema } from "@/application/dto/task";
-import { NotFoundError } from "@/domain/errors/domain-error";
+import {
+  NotFoundError,
+  QuickAddProjectRequiredError,
+} from "@/domain/errors/domain-error";
 import type { TaskStatus } from "@/domain/value-objects/task-status";
 import {
   addChecklistItem,
@@ -11,12 +15,14 @@ import {
   deleteChecklistItem,
   deleteTask,
   moveChecklistItem,
+  quickAddTask,
   restoreTask,
   undoTaskStatusChange,
   updateChecklistItem,
   updateTask,
 } from "@/lib/container";
 import { getRequestContext } from "@/lib/request-context";
+import { taskPath } from "@/lib/routes";
 import { domainErrorMessage } from "../errors/domain-message";
 import { fieldErrorsOf, formText, type FormState } from "./form-state";
 
@@ -63,6 +69,50 @@ export async function createTaskAction(
   } catch (error) {
     const message = domainErrorMessage(error);
     if (message) return { error: message, values };
+    throw error;
+  }
+}
+
+export type QuickAddActionResult = {
+  error?: string;
+  /** Teks tidak menunjuk satu project: pengguna perlu memilih project. */
+  needsProject?: boolean;
+  success?: string;
+  /** Catatan tambahan, misal label yang tidak dipasang. */
+  note?: string;
+  /** Halaman tugas baru (panel detail terbuka). */
+  taskHref?: string;
+};
+
+/** Quick add: satu baris teks, `projectId` = project pilihan pengguna (boleh kosong). */
+export async function quickAddTaskAction(
+  text: string,
+  projectId: string | null,
+): Promise<QuickAddActionResult> {
+  const ctx = await getRequestContext();
+  try {
+    const result = await quickAddTask().execute(ctx, { text, projectId });
+    refresh();
+    const skipped = result.skippedLabels.map((name) => `#${name}`).join(", ");
+    return {
+      success: `Tugas "${result.task.title}" ditambahkan ke ${result.projectName}.`,
+      note: skipped
+        ? `Label ${skipped} belum ada, jadi tidak dipasang. Minta Owner atau Admin menambahkannya.`
+        : undefined,
+      taskHref: taskPath(result.projectSlug, result.task.id),
+    };
+  } catch (error) {
+    // Judul kosong, terlalu panjang, dsb. dari validasi input.
+    if (error instanceof ZodError) {
+      return { error: error.issues[0]?.message ?? "Isian belum benar." };
+    }
+    const message = domainErrorMessage(error);
+    if (message) {
+      return {
+        error: message,
+        needsProject: error instanceof QuickAddProjectRequiredError,
+      };
+    }
     throw error;
   }
 }
